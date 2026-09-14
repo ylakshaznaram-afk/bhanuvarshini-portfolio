@@ -3,6 +3,7 @@ import 'server-only';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+import { pgMutate, pgRead, pgSeed } from './db-postgres';
 import { hashPassword } from './crypto';
 import { DEFAULT_USERNAME, createBlankPortfolio, createSeedPortfolio } from './seed';
 import type { ContactMessage, DatabaseShape, Portfolio, User } from './types';
@@ -115,7 +116,25 @@ async function persist(db: DatabaseShape): Promise<void> {
   state.mtimeMs = await fileMtime();
 }
 
+/**
+ * Postgres in any environment that provides DATABASE_URL, the JSON file
+ * otherwise. Serverless hosts have no writable disk, so production must use the
+ * database; local development keeps working with no database to install.
+ */
+const postgresEnabled = () => Boolean(process.env.DATABASE_URL);
+
 export async function getDb(): Promise<DatabaseShape> {
+  if (postgresEnabled()) {
+    // No cache here on purpose: a serverless instance cannot know when another
+    // instance has written, and a single indexed read is cheap.
+    const existing = await pgRead();
+    if (existing) return existing.doc;
+
+    const seeded = await seedDatabase();
+    await pgSeed(seeded);
+    return (await pgRead())?.doc ?? seeded;
+  }
+
   if (state.cache && (await fileMtime()) === state.mtimeMs) {
     return state.cache;
   }
@@ -142,6 +161,14 @@ export async function getDb(): Promise<DatabaseShape> {
 export async function mutateDb<T>(
   mutator: (db: DatabaseShape) => T | Promise<T>,
 ): Promise<T> {
+  if (postgresEnabled()) {
+    // Concurrency is handled by the revision guard inside pgMutate.
+    return pgMutate((doc) => {
+      doc.version = DB_VERSION;
+      return mutator(doc);
+    }, seedDatabase);
+  }
+
   const run = state.writeChain.then(async () => {
     const db = await getDb();
     const result = await mutator(db);
