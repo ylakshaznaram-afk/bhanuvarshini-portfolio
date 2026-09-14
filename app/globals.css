@@ -1,0 +1,407 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 225 40% 3%;
+    --foreground: 210 40% 98%;
+    --card: 225 32% 6%;
+    --card-foreground: 210 40% 98%;
+    --popover: 225 38% 5%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 187 85% 53%;
+    --primary-foreground: 225 45% 5%;
+    --secondary: 225 25% 12%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 225 22% 12%;
+    --muted-foreground: 215 20% 68%;
+    --accent: 258 90% 66%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 72% 55%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 225 22% 16%;
+    --input: 225 22% 15%;
+    --ring: 187 85% 53%;
+    --radius: 0.85rem;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: 'rlig' 1, 'calt' 1, 'ss01' 1;
+    background-image:
+      radial-gradient(ellipse 80% 55% at 50% -10%, rgba(34, 211, 238, 0.16), transparent 60%),
+      radial-gradient(ellipse 60% 45% at 88% 12%, rgba(139, 92, 246, 0.14), transparent 62%),
+      radial-gradient(ellipse 70% 50% at 8% 42%, rgba(232, 121, 249, 0.09), transparent 60%);
+    background-attachment: fixed;
+  }
+
+  ::selection {
+    background: rgba(34, 211, 238, 0.28);
+    color: #eafcff;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.02);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(34, 211, 238, 0.5), rgba(139, 92, 246, 0.5));
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: content-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, rgba(34, 211, 238, 0.85), rgba(139, 92, 246, 0.85));
+    background-clip: content-box;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .glass {
+    @apply relative rounded-2xl border border-white/10 bg-white/[0.035] backdrop-blur-xl;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.07),
+      0 24px 70px -34px rgba(0, 0, 0, 0.95);
+  }
+
+  .glass-strong {
+    @apply relative rounded-2xl border border-white/[0.12] bg-white/[0.06] backdrop-blur-2xl;
+    box-shadow:
+      inset 0 1px 0 0 rgba(255, 255, 255, 0.1),
+      0 30px 80px -40px rgba(0, 0, 0, 1);
+  }
+
+  .glow-border {
+    position: relative;
+  }
+  .glow-border::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(
+      135deg,
+      rgba(34, 211, 238, 0.55),
+      rgba(139, 92, 246, 0.35),
+      rgba(232, 121, 249, 0.45)
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    pointer-events: none;
+  }
+  .glow-border:hover::before {
+    opacity: 1;
+  }
+
+  .gradient-text {
+    @apply bg-neural-gradient bg-clip-text text-transparent;
+  }
+
+  .section-label {
+    @apply inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 font-mono text-[11px] uppercase tracking-[0.22em] text-neural-cyan/90;
+  }
+
+  .grid-backdrop {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    background-size: 60px 60px;
+    mask-image: radial-gradient(ellipse 70% 60% at 50% 40%, #000 20%, transparent 75%);
+  }
+
+  .noise-overlay::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.035;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .text-pretty {
+    text-wrap: pretty;
+  }
+  .mask-fade-b {
+    mask-image: linear-gradient(to bottom, #000 60%, transparent 100%);
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ------------------------------------------------------------------ *
+ * Editorial theme - PUBLIC PORTFOLIO ONLY.
+ *
+ * Everything below is scoped under `.editorial`, which wraps the public
+ * portfolio and nothing else. The admin dashboard keeps the dark tokens
+ * defined at the top of this file, so restyling the portfolio can never
+ * affect the CMS.
+ * ------------------------------------------------------------------ */
+.editorial {
+  --paper: #f2f1ec;
+  --paper-2: #e9e8e1;
+  --ink: #111a16;
+  --ink-soft: #5d655f;
+  --ink-faint: #8d948e;
+  --rule: rgba(17, 26, 22, 0.14);
+  --rule-soft: rgba(17, 26, 22, 0.08);
+  --accent: #1f4d3d;
+  --highlight: #d8f24f;
+
+  background: var(--paper);
+  color: var(--ink);
+  font-feature-settings: 'ss01' 1, 'cv05' 1;
+}
+
+.editorial ::selection {
+  background: var(--highlight);
+  color: var(--ink);
+}
+
+/* Oversized uppercase display type, the spine of the reference layout. */
+.editorial .display {
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: -0.035em;
+  line-height: 0.86;
+  color: var(--ink);
+}
+
+.editorial .eyebrow {
+  font-size: 12px;
+  letter-spacing: 0.01em;
+  color: var(--ink-soft);
+}
+
+/* Tiny all-caps monospace label used above each section. */
+.editorial .kicker {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.24em;
+  color: var(--ink-faint);
+}
+
+.editorial .rule {
+  border-top: 1px solid var(--rule);
+}
+
+/* Indexed archive rows - number, name, meta, chevron. */
+.editorial .row {
+  border-top: 1px solid var(--rule-soft);
+  transition: background-color 0.35s ease, padding-left 0.35s ease;
+}
+.editorial .row:hover {
+  background: rgba(17, 26, 22, 0.035);
+}
+.editorial .row:last-child {
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+/* Link with a rule that wipes in from the left on hover. */
+.editorial .link-wipe {
+  position: relative;
+  color: var(--ink);
+}
+.editorial .link-wipe::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 1px;
+  width: 100%;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.editorial .link-wipe:hover::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}
+
+/* Solid pill button, inverted ink-on-paper. */
+.editorial .btn-ink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.9rem 1.6rem;
+  font-size: 14px;
+  font-weight: 500;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
+}
+.editorial .btn-ink:hover {
+  background: var(--accent);
+  transform: translateY(-2px);
+}
+
+.editorial .btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  color: var(--ink);
+  padding: 0.9rem 1.6rem;
+  font-size: 14px;
+  font-weight: 500;
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease,
+    background-color 0.3s ease;
+}
+.editorial .btn-outline:hover {
+  border-color: var(--ink);
+  background: rgba(17, 26, 22, 0.04);
+  transform: translateY(-2px);
+}
+
+.editorial input,
+.editorial textarea {
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  color: var(--ink);
+  padding: 0.75rem 0;
+  font-size: 15px;
+  transition: border-color 0.3s ease;
+}
+.editorial input::placeholder,
+.editorial textarea::placeholder {
+  color: var(--ink-faint);
+}
+.editorial input:focus,
+.editorial textarea:focus {
+  outline: none;
+  border-bottom-color: var(--ink);
+}
+
+/* Horizontal project rail with peeking neighbours. */
+.editorial .rail {
+  display: flex;
+  gap: 1.25rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: 50%;
+  scrollbar-width: none;
+}
+.editorial .rail::-webkit-scrollbar {
+  display: none;
+}
+.editorial .rail > * {
+  scroll-snap-align: center;
+  flex: 0 0 auto;
+}
+
+.editorial .hairline-grid {
+  background-image: linear-gradient(to right, var(--rule-soft) 1px, transparent 1px);
+  background-size: 25% 100%;
+}
+
+/*
+ * The root layout paints a dark gradient for the dashboard. When an editorial
+ * portfolio is on screen, repaint the page itself so overscroll and any gap
+ * below the content stay on paper instead of flashing the dark ground.
+ */
+body:has(.editorial) {
+  background-color: #f2f1ec;
+  background-image: none;
+  color: #111a16;
+}
+
+/* The dashboard's neon scrollbar reads as a stray colour bar on paper. */
+html:has(.editorial)::-webkit-scrollbar-track,
+body:has(.editorial)::-webkit-scrollbar-track {
+  background: transparent;
+}
+html:has(.editorial)::-webkit-scrollbar-thumb,
+body:has(.editorial)::-webkit-scrollbar-thumb {
+  background: rgba(17, 26, 22, 0.22);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+html:has(.editorial)::-webkit-scrollbar-thumb:hover,
+body:has(.editorial)::-webkit-scrollbar-thumb:hover {
+  background: rgba(17, 26, 22, 0.4);
+  background-clip: content-box;
+}
+html:has(.editorial),
+body:has(.editorial) {
+  scrollbar-color: rgba(17, 26, 22, 0.28) transparent;
+}
+
+/* Seamless marquee: two identical tracks, translate by exactly half. */
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+/* Slow the band to a stop so a name can be read. */
+.editorial .marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Hide the native cursor only where the halo replaces it. */
+/* The halo replaces the arrow, but text fields keep their I-beam. */
+@media (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .editorial,
+  .editorial a,
+  .editorial button {
+    cursor: none;
+  }
+  .editorial input,
+  .editorial textarea,
+  .editorial select {
+    cursor: auto;
+  }
+}
