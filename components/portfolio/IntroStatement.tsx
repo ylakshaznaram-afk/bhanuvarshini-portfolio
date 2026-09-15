@@ -32,14 +32,15 @@ export function IntroStatement({
     <section id="intro" className="scroll-mt-24 py-24 sm:py-32" aria-labelledby="intro-heading">
       <div className="mx-auto max-w-[1600px] px-6 sm:px-10">
         {/*
-          On phones the core sits in the flow above the heading: overlapping it
-          there buried the words under the orbiting tokens. From `md` up there
-          is room for it to float over the type the way a mascot would.
+          The core sits in the flow above the heading at every size. It used to
+          float over the type on desktop, which worked while the heading was set
+          at 9.5rem and had room to be overlapped; against the smaller heading
+          it simply landed on the words.
         */}
-        <div className="relative">
+        <div className="relative flex flex-col items-center">
           <InferenceCoreScene
             onRun={setRuns}
-            className="pointer-events-auto relative z-10 mx-auto mb-2 h-[9rem] w-[9rem] md:absolute md:left-1/2 md:top-[-5rem] md:mb-0 md:h-[clamp(13rem,24vw,20rem)] md:w-[clamp(13rem,24vw,20rem)] md:-translate-x-1/2"
+            className="pointer-events-auto relative z-10 mb-2 h-[9rem] w-[9rem] md:mb-4 md:h-[clamp(11rem,18vw,15rem)] md:w-[clamp(11rem,18vw,15rem)]"
           />
 
           {/* The role is set at full size in the hero, with the decode
