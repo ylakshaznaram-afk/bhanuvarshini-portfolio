@@ -15,8 +15,20 @@ const LINKS = [
   { href: '#contact', label: 'Contact' },
 ];
 
+/** Initials from the display name, so a renamed profile keeps a correct mark. */
+function toMonogram(name: string): string {
+  const initials = name
+    .split(/\s+/)
+    .filter(Boolean)
+    .map((word) => word[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
+  return initials || 'BV';
+}
+
 /**
- * Deliberately quiet: name on the left, role beside it, navigation on the
+ * Deliberately quiet: a monogram on the left, role beside it, navigation on the
  * right. No pill, no blur panel - the page scrolls under a hairline.
  */
 export function Navbar({
@@ -30,6 +42,7 @@ export function Navbar({
 }) {
   const [open, setOpen] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
+  const monogram = React.useMemo(() => toMonogram(name), [name]);
   const { scrollYProgress } = useScroll();
   const progressWidth = useTransform(scrollYProgress, [0, 1], ['0%', '100%']);
 
@@ -49,8 +62,19 @@ export function Navbar({
     >
       <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-5 sm:px-10">
         <div className="flex items-baseline gap-6 sm:gap-16">
-          <Link href="#top" className="text-[14px] font-medium tracking-tight">
-            {name}
+          {/* A monogram rather than the full name: the name already carries the
+              hero at full size, and repeating it in the bar competed with it. */}
+          <Link
+            href="#top"
+            aria-label={`${name} — back to top`}
+            className="group inline-flex items-center"
+          >
+            <span
+              aria-hidden
+              className="grid h-9 w-9 place-items-center rounded-[11px] bg-[var(--accent)] text-[13px] font-bold leading-none tracking-[0.02em] text-[var(--paper)] shadow-[0_1px_0_rgba(17,26,22,0.12)] transition-all duration-500 group-hover:-translate-y-0.5 group-hover:shadow-[0_6px_16px_-6px_rgba(31,77,61,0.7)]"
+            >
+              {monogram}
+            </span>
           </Link>
           <span className="hidden text-[14px] text-[var(--ink-soft)] sm:block">{title}</span>
         </div>
