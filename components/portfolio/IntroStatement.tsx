@@ -1,29 +1,32 @@
 'use client';
 
 import * as React from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Download, Mail } from 'lucide-react';
 
 import { InferenceCoreScene } from '@/components/three/Scene';
-import type { Profile } from '@/lib/types';
+import type { Experience, Profile } from '@/lib/types';
+import { InferenceOutput, buildResults } from './InferenceOutput';
 import { Reveal } from './motion-primitives';
 
 /**
- * The typographic anchor of the page: the role set in oversized display caps,
- * then the summary in a quiet editorial column. Both come from the CMS.
+ * The interactive anchor of the page: the inference core, the result it
+ * returns, then the summary in a quiet editorial column. Every result is a
+ * highlight already held in the CMS, so the section stays in step with the CV.
  */
 export function IntroStatement({
   profile,
   username,
+  experiences,
 }: {
   profile: Profile;
   username: string;
+  experiences: Experience[];
 }) {
   const resumeHref = profile.resumeUrl || `/api/resume?u=${encodeURIComponent(username)}`;
 
-  // "AI/ML Engineer" sets as two stacked lines; a longer title wraps naturally.
-  const words = profile.title.split(/\s+/).filter(Boolean);
   const [runs, setRuns] = React.useState(0);
+  const results = React.useMemo(() => buildResults(experiences), [experiences]);
 
   return (
     <section id="intro" className="scroll-mt-24 py-24 sm:py-32" aria-labelledby="intro-heading">
@@ -39,11 +42,14 @@ export function IntroStatement({
             className="pointer-events-auto relative z-10 mx-auto mb-2 h-[9rem] w-[9rem] md:absolute md:left-1/2 md:top-[-5rem] md:mb-0 md:h-[clamp(13rem,24vw,20rem)] md:w-[clamp(13rem,24vw,20rem)] md:-translate-x-1/2"
           />
 
+          {/* The role is set at full size in the hero, with the decode
+              treatment. Repeating it here one scroll later was the same two
+              words twice, so this heading names the interaction instead. */}
           <h2
             id="intro-heading"
-            className="display relative text-center text-[clamp(2.75rem,11vw,9.5rem)]"
+            className="display relative text-center text-[clamp(1.75rem,5vw,3.25rem)]"
           >
-            {words.map((word, index) => (
+            {'Run an inference'.split(' ').map((word, index) => (
               <motion.span
                 key={`${word}-${index}`}
                 initial={{ opacity: 0, y: '38%' }}
@@ -54,30 +60,15 @@ export function IntroStatement({
                   delay: index * 0.07,
                   ease: [0.22, 1, 0.36, 1],
                 }}
-                className="block"
+                className="inline-block"
               >
-                {word}
+                {word}&nbsp;
               </motion.span>
             ))}
           </h2>
         </div>
 
-        <p className="mt-6 text-center text-[13px] text-[var(--ink-faint)]">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.span
-              key={runs}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              transition={{ duration: 0.25 }}
-              className="inline-block"
-            >
-              {runs === 0
-                ? '(Click the core to run an inference)'
-                : `${runs.toLocaleString()} ${runs === 1 ? 'inference' : 'inferences'} run`}
-            </motion.span>
-          </AnimatePresence>
-        </p>
+        <InferenceOutput results={results} runs={runs} />
 
         <div className="mt-20 grid gap-12 md:grid-cols-12">
           <Reveal className="md:col-span-7 lg:col-span-6">

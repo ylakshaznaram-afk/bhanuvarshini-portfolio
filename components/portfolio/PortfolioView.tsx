@@ -32,7 +32,11 @@ export function PortfolioView({
 
       <main>
         <Hero profile={profile} />
-        <IntroStatement profile={profile} username={username} />
+        <IntroStatement
+          profile={profile}
+          username={username}
+          experiences={portfolio.experiences}
+        />
         <StatsBand stats={portfolio.stats} />
         <TechMarquee categories={portfolio.skillCategories} />
         <SelectedProjects projects={portfolio.projects} />
