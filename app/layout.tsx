@@ -19,7 +19,17 @@ const mono = JetBrains_Mono({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  const portfolio = await getDefaultPortfolio();
+  // Next prerenders static pages such as /_not-found at build time, and this
+  // layout wraps them too. The database is not guaranteed to be reachable
+  // during a build, so a failed lookup must degrade to generic metadata rather
+  // than take the whole build down with it.
+  let portfolio: Awaited<ReturnType<typeof getDefaultPortfolio>>;
+  try {
+    portfolio = await getDefaultPortfolio();
+  } catch {
+    portfolio = undefined;
+  }
+
   const name = portfolio?.profile.name ?? 'AI/ML Engineer Portfolio';
   const title = portfolio?.profile.title ?? 'AI/ML Engineer';
   const description =
