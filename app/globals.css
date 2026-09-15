@@ -405,3 +405,26 @@ body:has(.editorial) {
     cursor: auto;
   }
 }
+
+/* Terminal-style caret for the hero role, which resolves like generated text. */
+@keyframes caret-blink {
+  0%,
+  46% {
+    opacity: 1;
+  }
+  47%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.caret-blink {
+  animation: caret-blink 1.15s steps(1, end) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .caret-blink {
+    animation: none;
+    opacity: 1;
+  }
+}

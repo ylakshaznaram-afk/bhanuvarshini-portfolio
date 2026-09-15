@@ -7,6 +7,7 @@ import { ArrowDown } from 'lucide-react';
 import { NeuralScene } from '@/components/three/Scene';
 import { usePrefersReducedMotion } from '@/components/three/pointer';
 import type { Profile } from '@/lib/types';
+import { RoleDisplay } from './RoleDisplay';
 
 /** Narrow screens get a smaller, contained network so the copy stays dominant. */
 function useIsNarrow() {
@@ -19,65 +20,6 @@ function useIsNarrow() {
     return () => media.removeEventListener('change', sync);
   }, []);
   return narrow;
-}
-
-/**
- * The role in display type, each letter drifting on its own slow cycle so the
- * line breathes rather than sits. The text is exposed once to assistive
- * technology and the per-letter spans are hidden, so it is read as one phrase.
- */
-function FloatingRole({ title, reduced }: { title: string; reduced: boolean }) {
-  // Grouped by word, with a running letter index for the stagger. Letters are
-  // inline-block so they can be animated individually, which also lets the
-  // browser break a line between any two of them - "ENGINEER" split across
-  // lines. Each word is a nowrap box, so breaks only happen at real spaces.
-  const words = React.useMemo(() => {
-    let cursor = 0;
-    return title
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((word) => ({
-        word,
-        letters: Array.from(word).map((character) => ({
-          character,
-          index: cursor++,
-        })),
-      }));
-  }, [title]);
-
-  return (
-    <p className="display mt-4 text-[clamp(1.5rem,3.6vw,2.4rem)] leading-[0.95] text-[var(--accent)]">
-      <span className="sr-only">{title}</span>
-      <span aria-hidden>
-        {words.map(({ word, letters }, wordIndex) => (
-          <React.Fragment key={`${word}-${wordIndex}`}>
-            {wordIndex > 0 ? ' ' : null}
-            <span className="inline-block whitespace-nowrap">
-              {letters.map(({ character, index }) =>
-                reduced ? (
-                  <span key={index}>{character}</span>
-                ) : (
-                  <motion.span
-                    key={index}
-                    className="inline-block"
-                    animate={{ y: [0, -5, 0] }}
-                    transition={{
-                      duration: 3.6,
-                      repeat: Infinity,
-                      ease: 'easeInOut',
-                      delay: index * 0.085,
-                    }}
-                  >
-                    {character}
-                  </motion.span>
-                ),
-              )}
-            </span>
-          </React.Fragment>
-        ))}
-      </span>
-    </p>
-  );
 }
 
 /**
@@ -166,7 +108,10 @@ export function Hero({ profile }: { profile: Profile }) {
               </span>
             ) : null}
 
-            <FloatingRole title={profile.title} reduced={reduced} />
+            <RoleDisplay
+              title={profile.title}
+              className="display mt-4 text-[clamp(1.5rem,3.6vw,2.4rem)] leading-[0.95] !text-[var(--accent)]"
+            />
 
             {/* Capped well below the viewport-scaled size: at desktop widths the
                 unclamped value ran to ~180px, which overwhelmed the page. */}
