@@ -55,7 +55,7 @@ export function Hero({ profile }: { profile: Profile }) {
         <NeuralScene
           nodeCount={narrow ? 70 : 150}
           radius={narrow ? 5 : 5.6}
-          intensity={narrow ? 0.3 : 1}
+          intensity={narrow ? 0.62 : 1}
           variant="light"
           scrollDolly
         />
@@ -90,7 +90,7 @@ export function Hero({ profile }: { profile: Profile }) {
           */}
           <span
             aria-hidden
-            className="pointer-events-none absolute -inset-x-8 -inset-y-10 bg-[radial-gradient(75%_70%_at_28%_50%,var(--paper)_0%,rgba(242,241,236,0.8)_48%,transparent_100%)]"
+            className="pointer-events-none absolute -inset-x-8 -inset-y-12 bg-[radial-gradient(78%_72%_at_28%_50%,var(--paper)_0%,rgba(242,241,236,0.9)_46%,rgba(242,241,236,0.55)_72%,transparent_100%)]"
           />
 
           <div className="relative">
