@@ -21,7 +21,11 @@ export const viewport: Viewport = {
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
-  if (!user) redirect('/login?next=/admin');
+  // The proxy already turned away anyone without a valid signature, so arriving
+  // here with no user means the cookie is signed but names an account that no
+  // longer exists. Redirecting straight to /login would bounce off the proxy
+  // and back again, so hand it to the route that can actually clear the cookie.
+  if (!user) redirect('/api/auth/stale-session');
 
   const portfolio = await getPortfolioByUserId(user.id);
 

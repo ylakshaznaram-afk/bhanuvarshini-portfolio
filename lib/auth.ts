@@ -1,27 +1,17 @@
 import { cookies } from 'next/headers';
 
 import { SESSION_COOKIE } from './auth-constants';
+import { getAuthSecret } from './auth-secret';
 import { signToken, verifyToken } from './crypto';
 import { findUserById } from './db';
 import type { SessionUser } from './types';
 
 export { SESSION_COOKIE };
+export { getAuthSecret };
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
 
 export interface SessionPayload extends SessionUser {
   exp: number;
-}
-
-export function getAuthSecret(): string {
-  const secret = process.env.AUTH_SECRET;
-  if (secret && secret.length >= 16) return secret;
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error(
-      'AUTH_SECRET must be set to a random string of at least 16 characters in production.',
-    );
-  }
-  // Deterministic development fallback so a zero-config preview still works.
-  return 'neural-portfolio-development-secret-do-not-use-in-production';
 }
 
 export async function createSession(user: SessionUser): Promise<string> {

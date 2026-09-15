@@ -19,13 +19,25 @@ export const viewport: Viewport = {
   colorScheme: 'dark',
 };
 
-export default async function LoginPage() {
-  const db = await getDb();
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ expired?: string }>;
+}) {
+  const [db, params] = await Promise.all([getDb(), searchParams]);
+
+  // Set by /api/auth/stale-session, which clears a session that can no longer
+  // be used. Saying so beats silently presenting the form again.
+  const expired = params.expired === '1';
 
   return (
     <AuthShell
       title="Welcome back"
-      subtitle="Sign in to manage your experience, projects, skills and certifications."
+      subtitle={
+        expired
+          ? 'Your previous session has expired. Please sign in again.'
+          : 'Sign in to manage your experience, projects, skills and certifications.'
+      }
       footer={
         db.settings.allowRegistration ? (
           <>
