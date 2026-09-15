@@ -23,6 +23,22 @@ const FAINT = '#b4b9b4';
  * Shared primitives
  * ------------------------------------------------------------------ */
 
+/**
+ * Labels are sized from the canvas width rather than `distanceFactor`.
+ *
+ * `distanceFactor` derives its scale from camera distance, which depends only
+ * on aspect ratio - so a phone-sized card rendered labels at exactly the same
+ * pixel size as a desktop one, and the words ran together. Scaling against the
+ * canvas keeps the type the same fraction of the diagram at every size.
+ */
+const LabelScale = React.createContext(1);
+
+function DiagramScale({ children }: { children: React.ReactNode }) {
+  const { size } = useThree();
+  const scale = THREE.MathUtils.clamp(size.width / 560, 0.72, 1.05);
+  return <LabelScale.Provider value={scale}>{children}</LabelScale.Provider>;
+}
+
 function Label({
   position,
   children,
@@ -32,12 +48,17 @@ function Label({
   children: React.ReactNode;
   muted?: boolean;
 }) {
+  const scale = React.useContext(LabelScale);
   return (
-    <Html position={position} center distanceFactor={11} zIndexRange={[10, 0]}>
+    <Html position={position} center zIndexRange={[10, 0]}>
       <span
-        style={{ pointerEvents: 'none' }}
+        style={{
+          pointerEvents: 'none',
+          fontSize: `${(10 * scale).toFixed(2)}px`,
+          letterSpacing: '0.14em',
+        }}
         className={cn(
-          'whitespace-nowrap font-mono text-[9px] uppercase tracking-[0.16em]',
+          'whitespace-nowrap font-mono uppercase leading-none',
           muted ? 'text-[var(--ink-faint)]' : 'text-[var(--ink)]',
         )}
       >
@@ -119,15 +140,36 @@ function Packet({
   );
 }
 
+const DESIGN_WIDTH = 8.1;
+const DESIGN_HEIGHT = 6;
+
 /**
- * Every scene is drawn against the same nominal design area. The card is much
- * wider than it is tall, so without this the edges of the wider diagrams get
- * cropped; scaling to whichever axis is tighter keeps them whole.
+ * Frames the nominal design area by moving the camera rather than scaling the
+ * group.
+ *
+ * Scaling the group shrank the geometry but not the labels: `Html` sizes itself
+ * from the camera distance, so on a phone the text stayed at full size over a
+ * miniature diagram and the words ran into each other. Backing the camera off
+ * instead shrinks both together, so the layout holds at any card size.
  */
-function Fit({ children }: { children: React.ReactNode }) {
-  const { viewport } = useThree();
-  const scale = Math.min(viewport.width / 8.1, viewport.height / 6);
-  return <group scale={scale}>{children}</group>;
+function FitCamera() {
+  const { camera, size } = useThree();
+
+  React.useLayoutEffect(() => {
+    const perspective = camera as THREE.PerspectiveCamera;
+    if (!perspective.isPerspectiveCamera) return;
+
+    const aspect = size.width / Math.max(1, size.height);
+    const halfFov = (perspective.fov * Math.PI) / 360;
+    // Distance needed to fit the design area on each axis; take the larger.
+    const forHeight = DESIGN_HEIGHT / 2 / Math.tan(halfFov);
+    const forWidth = DESIGN_WIDTH / aspect / 2 / Math.tan(halfFov);
+
+    perspective.position.z = Math.max(forHeight, forWidth);
+    perspective.updateProjectionMatrix();
+  }, [camera, size.width, size.height]);
+
+  return null;
 }
 
 /** Gentle cursor-follow so every diagram feels alive without moving much. */
@@ -257,10 +299,10 @@ function RetrievalScene() {
 
       <Box position={[query.x, query.y, 0]} size={[0.85, 0.5, 0.28]} />
       <Label position={[query.x, query.y + 0.6, 0]}>Query</Label>
-      <Label position={[2.4, 2.15, 0]} muted>
+      <Label position={[2.2, 2.3, 0]} muted>
         Vector index
       </Label>
-      <Label position={[0.1, -2.15, 0]} muted>
+      <Label position={[0, -2.4, 0]} muted>
         Top-5 matches
       </Label>
     </Tilt>
@@ -306,14 +348,14 @@ function InferenceScene() {
       ))}
       <Packet path={fast} speed={0.42} size={0.13} color={ACCENT} />
 
-      <Label position={[-2.95, 0.85, 0]} muted>
+      <Label position={[-2.2, 1.62, 0]} muted>
         FP16
       </Label>
-      <Label position={[-2.95, -0.95, 0]}>INT8</Label>
-      <Label position={[0, 1.85, 0]} muted>
-        Same request, two engines
+      <Label position={[-2.2, -0.18, 0]}>INT8</Label>
+      <Label position={[0, 2.5, 0]} muted>
+        Two engines
       </Label>
-      <Label position={[0, -1.95, 0]}>Lower latency, lower cost</Label>
+      <Label position={[0, -2.1, 0]}>Faster, cheaper</Label>
     </Tilt>
   );
 }
@@ -346,7 +388,7 @@ function TrainingScene() {
           )),
         )}
       </group>
-      <Label position={[-1.25, -1.55, 0]} muted>
+      <Label position={[-1.25, -1.75, 0]} muted>
         Frozen base
       </Label>
 
@@ -355,7 +397,7 @@ function TrainingScene() {
         <Box position={[-0.42, 0, 0]} size={[0.24, 1.7, 0.16]} color={ACCENT} />
         <Box position={[0.42, 0, 0]} size={[0.24, 1.7, 0.16]} color={ACCENT} />
       </group>
-      <Label position={[1.55, -1.55, 0]}>LoRA A · B</Label>
+      <Label position={[1.55, 1.35, 0]}>LoRA A · B</Label>
 
       <Links
         points={[
@@ -366,11 +408,11 @@ function TrainingScene() {
         ]}
         color={INK}
       />
-      <Label position={[0.4, 0.42, 0]} muted>
+      <Label position={[0.5, -0.75, 0]} muted>
         merge
       </Label>
-      <Label position={[0, 1.75, 0]} muted>
-        Train 1% of the weights
+      <Label position={[0, 2.4, 0]} muted>
+        Train 1% of weights
       </Label>
     </Tilt>
   );
@@ -418,11 +460,11 @@ function EvaluationScene() {
         color={INK}
       />
       <Label position={[-2.4 + threshold * 4.4, 2.2, 0]}>Threshold</Label>
-      <Label position={[-1.9, 2.2, 0]} muted>
-        Candidate runs
+      <Label position={[-1.55, 2.3, 0]} muted>
+        Candidates
       </Label>
       <Label position={[0, -2.5, 0]} muted>
-        Only passing candidates ship
+        Pass = ship
       </Label>
     </Tilt>
   );
@@ -432,7 +474,8 @@ function EvaluationScene() {
  * 6. MLOps - the promotion path from data to production
  * ------------------------------------------------------------------ */
 function MlopsScene() {
-  const stages = ['Data', 'Train', 'Registry', 'Canary', 'Prod'];
+  // Short names: the full words overlapped at phone width.
+  const stages = ['Data', 'Train', 'Reg', 'Canary', 'Prod'];
   const xs = stages.map((_, i) => -3.1 + i * 1.55);
   const main = React.useMemo(
     () => xs.map((x) => new THREE.Vector3(x, 0.2, 0)),
@@ -462,15 +505,16 @@ function MlopsScene() {
             size={[0.8, 0.5, 0.26]}
             color={index === 4 ? ACCENT : INK}
           />
-          <Label position={[xs[index], 0.85, 0]}>{stage}</Label>
+          {/* Alternate heights so neighbouring names cannot touch. */}
+          <Label position={[xs[index], index % 2 === 0 ? 0.95 : -0.5, 0]}>{stage}</Label>
         </React.Fragment>
       ))}
 
-      <Label position={[(xs[1] + xs[3]) / 2, -0.75, 0]} muted>
+      <Label position={[(xs[1] + xs[3]) / 2, -1.15, 0]} muted>
         Rollback on drift
       </Label>
-      <Label position={[0, 1.75, 0]} muted>
-        Automated promotion path
+      <Label position={[0, 2.3, 0]} muted>
+        Promotion path
       </Label>
     </Tilt>
   );
@@ -510,9 +554,10 @@ export default function ProjectVisual({ kind, className }: ProjectVisualProps) {
         onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
       >
         <ambientLight intensity={0.8} />
-        <Fit>
+        <FitCamera />
+        <DiagramScale>
           <Scene />
-        </Fit>
+        </DiagramScale>
       </Canvas>
     </div>
   );
