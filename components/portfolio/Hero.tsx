@@ -37,26 +37,27 @@ export function Hero({ profile }: { profile: Profile }) {
       aria-label="Introduction"
     >
       {/*
-        On phones the network is boxed into the top of the screen and fades out
-        before the text starts. On desktop it sits to the right of the copy.
+        Full-bleed on phones, as it was originally. Legibility comes from
+        drawing the network much fainter there rather than moving it out of the
+        way. On desktop it sits to the right of the copy.
       */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[46%] md:inset-y-0 md:left-auto md:right-0 md:h-auto md:w-[66%]"
+        className="pointer-events-none absolute inset-0 md:left-auto md:right-0 md:w-[66%]"
       >
         <NeuralScene
-          nodeCount={narrow ? 55 : 150}
-          radius={narrow ? 4.4 : 5.6}
-          intensity={narrow ? 0.7 : 1}
+          nodeCount={narrow ? 70 : 150}
+          radius={narrow ? 5 : 5.6}
+          intensity={narrow ? 0.3 : 1}
           variant="light"
           scrollDolly
         />
       </div>
 
-      {/* Fades the network into the paper so nothing sits behind the words. */}
+      {/* A light veil, enough to seat the type without hiding the network. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,var(--paper)_46%,rgba(242,241,236,0.92)_56%,rgba(242,241,236,0.55)_72%,transparent_100%)] md:bg-[linear-gradient(95deg,var(--paper)_6%,rgba(242,241,236,0.94)_30%,rgba(242,241,236,0.45)_52%,transparent_76%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,var(--paper)_4%,rgba(242,241,236,0.74)_34%,rgba(242,241,236,0.34)_64%,transparent_100%)] md:bg-[linear-gradient(95deg,var(--paper)_6%,rgba(242,241,236,0.94)_30%,rgba(242,241,236,0.45)_52%,transparent_76%)]"
       />
 
       <div className="relative z-10 mx-auto w-full max-w-[1600px] px-6 pb-14 sm:px-10 sm:pb-20">
@@ -69,7 +70,9 @@ export function Hero({ profile }: { profile: Profile }) {
           {profile.title}
         </motion.p>
 
-        <h1 className="display text-[clamp(2.4rem,12.5vw,7.5rem)]">
+        {/* Capped well below the viewport-scaled size: at desktop widths the
+            unclamped value ran to ~180px, which overwhelmed the page. */}
+        <h1 className="display text-[clamp(2.5rem,10vw,4.75rem)]">
           {nameParts.map((part, index) => (
             <motion.span
               key={`${part}-${index}`}

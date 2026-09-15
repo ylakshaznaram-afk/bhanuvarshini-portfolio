@@ -12,7 +12,7 @@ import type {
 export const DEFAULT_USERNAME = 'bhanuvarshini';
 
 const profile: Profile = {
-  name: 'Bhanu Varshini Penugonda',
+  name: 'Bhanu Varshini',
   title: 'AI/ML Engineer',
   location: 'San Francisco, CA',
   phone: '(608) 580-3307',

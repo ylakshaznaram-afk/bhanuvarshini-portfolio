@@ -73,7 +73,7 @@ async function seedDatabase(): Promise<DatabaseShape> {
   const owner: User = {
     id: ownerId,
     username: DEFAULT_USERNAME,
-    name: 'Bhanu Varshini Penugonda',
+    name: 'Bhanu Varshini',
     email,
     passwordHash: await hashPassword(password),
     role: 'owner',
