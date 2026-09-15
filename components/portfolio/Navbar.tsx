@@ -61,9 +61,14 @@ export function Navbar({
               {link.label}
             </a>
           ))}
-          <Link href="/admin" className="link-wipe text-[14px] text-[var(--ink-soft)]">
-            {isAuthenticated ? 'Dashboard' : 'Admin'}
-          </Link>
+          {/* Only once signed in. A public visitor has no use for an "Admin"
+              link, and advertising the CMS on a personal portfolio reads oddly
+              to a recruiter. Signing in is still at /admin, which redirects. */}
+          {isAuthenticated ? (
+            <Link href="/admin" className="link-wipe text-[14px] text-[var(--ink-soft)]">
+              Dashboard
+            </Link>
+          ) : null}
         </nav>
 
         <button
@@ -97,13 +102,15 @@ export function Navbar({
                   {link.label}
                 </a>
               ))}
-              <Link
-                href="/admin"
-                onClick={() => setOpen(false)}
-                className="py-3.5 text-[15px] text-[var(--ink-soft)]"
-              >
-                {isAuthenticated ? 'Dashboard' : 'Admin'}
-              </Link>
+              {isAuthenticated ? (
+                <Link
+                  href="/admin"
+                  onClick={() => setOpen(false)}
+                  className="border-t border-[var(--rule-soft)] py-3.5 text-[15px] text-[var(--ink-soft)]"
+                >
+                  Dashboard
+                </Link>
+              ) : null}
             </div>
           </motion.nav>
         ) : null}

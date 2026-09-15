@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
@@ -11,6 +11,12 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Create account',
   description: 'Create your own portfolio workspace.',
+};
+
+/** The registration screen is dark; the root layout defaults to the light portfolio. */
+export const viewport: Viewport = {
+  themeColor: '#05060a',
+  colorScheme: 'dark',
 };
 
 export default async function RegisterPage() {

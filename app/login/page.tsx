@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { Suspense } from 'react';
 
@@ -11,6 +11,12 @@ export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
   title: 'Sign in',
   description: 'Sign in to manage your portfolio content.',
+};
+
+/** The sign-in screen is dark; the root layout defaults to the light portfolio. */
+export const viewport: Viewport = {
+  themeColor: '#05060a',
+  colorScheme: 'dark',
 };
 
 export default async function LoginPage() {

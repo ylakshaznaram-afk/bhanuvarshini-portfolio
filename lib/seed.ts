@@ -418,7 +418,7 @@ const certifications: Certification[] = [
     issuer: 'DeepLearning.AI',
     issueDate: 'Sept 6, 2026',
     credentialId: '',
-    credentialUrl: '',
+    credentialUrl: 'https://www.deeplearning.ai/certificates/59fc66fa-59de-4e80-858f-0ea0b33cd619',
     courses: [
       'Neural Networks and Deep Learning',
       'Improving Deep Neural Networks',
@@ -434,7 +434,7 @@ const certifications: Certification[] = [
     issuer: 'DeepLearning.AI & Stanford Online',
     issueDate: 'Sept 8, 2026',
     credentialId: '',
-    credentialUrl: '',
+    credentialUrl: 'https://www.deeplearning.ai/certificates/fe233df8-c1bc-4a3b-9403-e31038df0ee5',
     courses: [
       'Supervised Machine Learning: Regression and Classification',
       'Advanced Learning Algorithms',
@@ -448,7 +448,7 @@ const certifications: Certification[] = [
     issuer: 'DeepLearning.AI',
     issueDate: 'Aug 29, 2026',
     credentialId: '',
-    credentialUrl: '',
+    credentialUrl: 'https://www.deeplearning.ai/certificates/3535df5c-1e4e-4574-8389-365a6f31e21a',
     courses: [
       'Introduction to Generative AI for Software Development',
       'Team Software Engineering with AI',

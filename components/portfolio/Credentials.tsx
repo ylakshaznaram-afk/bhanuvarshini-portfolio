@@ -11,6 +11,11 @@ import { Reveal } from './motion-primitives';
 /**
  * Certifications as an expandable register, with education alongside. Both are
  * reference material, so they share one quiet section rather than two.
+ *
+ * The certificate name is itself the link to the issuer's verification page, so
+ * a recruiter can confirm a credential in one click. The chevron is a separate
+ * control that reveals the course list - keeping the link inside the expanded
+ * panel made verifying a two-step guess.
  */
 export function Credentials({
   certifications,
@@ -44,44 +49,78 @@ export function Credentials({
           <div className="mt-10">
             {certifications.map((certification, index) => {
               const open = openId === certification.id;
+              const panelId = `certification-${certification.id}`;
+              const courseCount = certification.courses.length;
+
               return (
                 <div key={certification.id} className="row">
-                  <button
-                    type="button"
-                    onClick={() => setOpenId(open ? null : certification.id)}
-                    aria-expanded={open}
-                    className="grid w-full grid-cols-12 items-baseline gap-3 py-5 text-left sm:gap-6"
-                  >
+                  <div className="grid grid-cols-12 items-baseline gap-3 py-5 sm:gap-6">
                     <span className="col-span-1 text-[13px] tabular-nums text-[var(--ink-faint)]">
                       {String(index + 1).padStart(2, '0')}
                     </span>
-                    <span className="col-span-10 sm:col-span-5">
-                      <span className="text-[15px] font-medium sm:text-[17px]">
-                        {certification.title}
-                      </span>{' '}
-                      <span className="text-[14px] text-[var(--ink-faint)]">
-                        {certification.courses.length} courses
-                      </span>
+
+                    <span className="col-span-9 sm:col-span-5">
+                      {certification.credentialUrl ? (
+                        <a
+                          href={certification.credentialUrl}
+                          target="_blank"
+                          rel="noreferrer noopener"
+                          className="group/link text-[15px] font-medium underline decoration-[var(--rule)] decoration-1 underline-offset-[5px] transition-colors duration-300 hover:decoration-[var(--accent)] sm:text-[17px]"
+                        >
+                          {certification.title}
+                          <ExternalLink
+                            aria-hidden
+                            className="ml-1.5 inline-block h-3 w-3 -translate-y-px text-[var(--ink-faint)] transition-colors duration-300 group-hover/link:text-[var(--accent)]"
+                          />
+                          <span className="sr-only"> (opens the verified certificate)</span>
+                        </a>
+                      ) : (
+                        <span className="text-[15px] font-medium sm:text-[17px]">
+                          {certification.title}
+                        </span>
+                      )}{' '}
+                      {courseCount ? (
+                        <span className="text-[14px] text-[var(--ink-faint)]">
+                          {courseCount} course{courseCount === 1 ? '' : 's'}
+                        </span>
+                      ) : null}
                     </span>
-                    <span className="hidden text-[13px] text-[var(--ink-soft)] sm:block sm:col-span-3">
+
+                    <span className="hidden text-[13px] text-[var(--ink-soft)] sm:col-span-3 sm:block">
                       {certification.issuer}
                     </span>
-                    <span className="hidden whitespace-nowrap text-[13px] text-[var(--ink-soft)] sm:block sm:col-span-2">
+                    <span className="hidden whitespace-nowrap text-[13px] text-[var(--ink-soft)] sm:col-span-2 sm:block">
                       {certification.issueDate}
                     </span>
-                    <span className="col-span-1 justify-self-end">
-                      <ChevronDown
-                        className={cn(
-                          'h-4 w-4 text-[var(--ink-faint)] transition-transform duration-500',
-                          open && 'rotate-180',
-                        )}
-                      />
-                    </span>
-                  </button>
+
+                    {courseCount ? (
+                      <button
+                        type="button"
+                        onClick={() => setOpenId(open ? null : certification.id)}
+                        aria-expanded={open}
+                        aria-controls={panelId}
+                        aria-label={`${open ? 'Hide' : 'Show'} the ${courseCount} courses in ${certification.title}`}
+                        // Negative margin keeps the icon optically aligned with
+                        // the row while giving the tap target a comfortable size.
+                        className="col-span-2 -m-3 justify-self-end p-3 sm:col-span-1"
+                      >
+                        <ChevronDown
+                          aria-hidden
+                          className={cn(
+                            'h-4 w-4 text-[var(--ink-faint)] transition-transform duration-500',
+                            open && 'rotate-180',
+                          )}
+                        />
+                      </button>
+                    ) : (
+                      <span className="col-span-2 sm:col-span-1" />
+                    )}
+                  </div>
 
                   <AnimatePresence initial={false}>
                     {open ? (
                       <motion.div
+                        id={panelId}
                         initial={{ height: 0, opacity: 0 }}
                         animate={{ height: 'auto', opacity: 1 }}
                         exit={{ height: 0, opacity: 0 }}
@@ -103,18 +142,26 @@ export function Credentials({
                               </li>
                             ))}
                           </ol>
-                          {certification.credentialUrl ? (
-                            <div className="sm:col-span-3 sm:col-start-9">
+                          <div className="sm:col-span-3 sm:col-start-9">
+                            {/* The issuer and date columns are hidden on phones,
+                                so surface them here rather than losing them. */}
+                            <p className="text-[13px] text-[var(--ink-faint)] sm:hidden">
+                              {[certification.issuer, certification.issueDate]
+                                .filter(Boolean)
+                                .join(' · ')}
+                            </p>
+                            {certification.credentialUrl ? (
                               <a
                                 href={certification.credentialUrl}
                                 target="_blank"
                                 rel="noreferrer noopener"
-                                className="link-wipe inline-flex items-center gap-1.5 text-[13px]"
+                                className="link-wipe mt-3 inline-flex items-center gap-1.5 text-[13px] sm:mt-0"
                               >
-                                Verify credential <ExternalLink className="h-3 w-3" />
+                                Verify credential
+                                <ExternalLink aria-hidden className="h-3 w-3" />
                               </a>
-                            </div>
-                          ) : null}
+                            ) : null}
+                          </div>
                         </div>
                       </motion.div>
                     ) : null}

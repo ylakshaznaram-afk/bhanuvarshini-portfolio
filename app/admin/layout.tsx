@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { redirect } from 'next/navigation';
 
 import { AdminShell } from '@/components/admin/AdminShell';
@@ -11,6 +11,12 @@ export const metadata: Metadata = {
   title: 'Content Studio',
   description: 'Manage your portfolio content.',
   robots: { index: false, follow: false },
+};
+
+/** The studio is dark; the root layout now defaults to the light portfolio. */
+export const viewport: Viewport = {
+  themeColor: '#05060a',
+  colorScheme: 'dark',
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {

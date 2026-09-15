@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from 'next/font/google';
 
 import { Toaster } from '@/components/ui/toaster';
 import { getDefaultPortfolio } from '@/lib/db';
+import { getSiteUrl } from '@/lib/site-url';
 
 import './globals.css';
 
@@ -37,6 +38,9 @@ export async function generateMetadata(): Promise<Metadata> {
     'Interactive portfolio platform for AI/ML engineers, with a built-in CMS.';
 
   return {
+    // Without this, the generated social image resolves against localhost and
+    // the shared link previews as a broken card.
+    metadataBase: new URL(getSiteUrl()),
     title: { default: `${name} — ${title}`, template: `%s — ${name}` },
     description,
     applicationName: 'Neural Portfolio',
@@ -61,11 +65,17 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
+/**
+ * Tuned for the public portfolio, which is the light editorial theme. A dark
+ * theme-color tinted the phone browser bar near-black above a cream page, and
+ * `color-scheme: dark` made the contact form's native inputs render dark on it.
+ * The admin, login and register routes export their own dark viewport.
+ */
 export const viewport: Viewport = {
-  themeColor: '#05060a',
+  themeColor: '#f2f1ec',
   width: 'device-width',
   initialScale: 1,
-  colorScheme: 'dark',
+  colorScheme: 'light',
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -73,12 +83,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" className={`${sans.variable} ${mono.variable} dark`}>
       <body className="min-h-screen">
         <a
-          href="#hero"
+          // Targets the wrapper below rather than a section id, so the link
+          // works on every route. It previously pointed at "#hero", which no
+          // page defines - the skip link went nowhere.
+          href="#main-content"
           className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-neural-cyan focus:px-4 focus:py-2 focus:text-slate-950"
         >
           Skip to content
         </a>
-        {children}
+        <div id="main-content">{children}</div>
         <Toaster />
       </body>
     </html>
