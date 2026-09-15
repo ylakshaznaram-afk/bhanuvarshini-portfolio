@@ -55,7 +55,7 @@ export function Hero({ profile }: { profile: Profile }) {
         <NeuralScene
           nodeCount={narrow ? 70 : 150}
           radius={narrow ? 5 : 5.6}
-          intensity={narrow ? 0.62 : 1}
+          intensity={narrow ? 0.85 : 1}
           variant="light"
           scrollDolly
         />
@@ -90,10 +90,10 @@ export function Hero({ profile }: { profile: Profile }) {
           */}
           <span
             aria-hidden
-            className="pointer-events-none absolute -inset-x-8 -inset-y-12 bg-[radial-gradient(78%_72%_at_28%_50%,var(--paper)_0%,rgba(242,241,236,0.9)_46%,rgba(242,241,236,0.55)_72%,transparent_100%)]"
+            className="pointer-events-none absolute -inset-x-8 -inset-y-12 bg-[radial-gradient(70%_62%_at_28%_50%,rgba(242,241,236,0.72)_0%,rgba(242,241,236,0.34)_56%,transparent_100%)]"
           />
 
-          <div className="relative">
+          <div className="over-network relative">
             {profile.availability ? (
               // Aligned to the first line, not the block: the label wraps to
               // two lines on a phone and a centred dot floated between them.

@@ -428,3 +428,23 @@ body:has(.editorial) {
     opacity: 1;
   }
 }
+
+/*
+ * Hero type sits directly over the network on phones. A paper glow on the
+ * glyphs keeps them legible while the network stays visible between the lines,
+ * which a large background wash cannot do - that hides the network exactly
+ * where the eye is looking. Desktop keeps the copy clear of the scene, so the
+ * glow is dropped there.
+ */
+.editorial .over-network {
+  text-shadow:
+    0 0 8px var(--paper),
+    0 0 18px var(--paper),
+    0 0 34px rgba(242, 241, 236, 0.85);
+}
+
+@media (min-width: 768px) {
+  .editorial .over-network {
+    text-shadow: none;
+  }
+}
