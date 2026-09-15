@@ -61,26 +61,19 @@ function ProjectPlate({
       aria-current={active}
       style={{ rotateX, rotateY, transformStyle: 'preserve-3d', perspective: 1200 }}
       className={cn(
-        'hairline-grid group relative flex aspect-[16/10] w-full overflow-hidden rounded-sm border border-[var(--rule-soft)] bg-[var(--paper-2)] text-left transition-opacity duration-700',
+        // Side by side is too cramped on a phone - the diagram's labels landed
+        // on top of the title - so narrow screens stack text over diagram.
+        'hairline-grid group relative flex aspect-[4/5] w-full flex-col overflow-hidden rounded-sm border border-[var(--rule-soft)] bg-[var(--paper-2)] text-left transition-opacity duration-700 md:aspect-[16/10] md:flex-row',
         active ? 'opacity-100' : 'opacity-45',
       )}
     >
-      {/* The diagram only mounts for the centred card, so the page never runs
-          six WebGL contexts at once. */}
-      {active ? (
-        <ProjectVisualScene
-          kind={kind}
-          className="absolute inset-y-0 right-0 w-[58%] sm:w-[56%]"
-        />
-      ) : null}
-
       <span
-        className="relative flex w-[46%] shrink-0 flex-col justify-between p-8 sm:p-12"
+        className="relative z-10 flex w-full shrink-0 flex-col gap-4 p-6 md:w-[46%] md:justify-between md:p-12"
         style={{ transform: 'translateZ(38px)' }}
       >
         <span className="block">
           <span className="kicker">{project.category || 'Project'}</span>
-          <span className="mt-4 block text-[clamp(1.25rem,2.6vw,2.3rem)] font-semibold leading-[1.05] tracking-[-0.03em]">
+          <span className="mt-3 block text-[clamp(1.35rem,5.2vw,2.3rem)] font-semibold leading-[1.05] tracking-[-0.03em] md:mt-4 md:text-[clamp(1.25rem,2.6vw,2.3rem)]">
             {project.title}
           </span>
         </span>
@@ -93,10 +86,19 @@ function ProjectPlate({
         </span>
       </span>
 
-      {/* Names the mechanism the diagram is showing. */}
-      <span className="pointer-events-none absolute bottom-4 right-0 w-[58%] px-6 text-center sm:w-[56%]">
-        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-[var(--ink-faint)]">
-          {caption}
+      {/* The diagram gets its own region, so nothing is drawn over the words.
+          It only mounts for the centred card, keeping WebGL contexts down. */}
+      <span className="relative min-h-0 w-full flex-1 md:w-[54%] md:flex-none md:self-stretch">
+        {/* Below `md` the caption wrapped to two lines and collided with the
+            diagram's own labels. The description directly under the card says
+            the same thing there, so the caption is a wide-screen extra. */}
+        <span className="absolute inset-x-0 top-0 bottom-0 md:bottom-10">
+          {active ? <ProjectVisualScene kind={kind} className="absolute inset-0" /> : null}
+        </span>
+        <span className="pointer-events-none absolute inset-x-0 bottom-4 hidden px-6 text-center md:block">
+          <span className="font-mono text-[10px] uppercase leading-tight tracking-[0.18em] text-[var(--ink-faint)]">
+            {caption}
+          </span>
         </span>
       </span>
     </motion.button>

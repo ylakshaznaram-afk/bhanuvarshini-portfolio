@@ -12,15 +12,27 @@ import { Reveal } from './motion-primitives';
  * as the one piece of spectacle this section allows itself.
  */
 export function SkillsMatrix({ categories }: { categories: SkillCategory[] }) {
+  const [narrow, setNarrow] = React.useState(false);
+
+  React.useEffect(() => {
+    const media = window.matchMedia('(max-width: 767px)');
+    const sync = () => setNarrow(media.matches);
+    sync();
+    media.addEventListener('change', sync);
+    return () => media.removeEventListener('change', sync);
+  }, []);
+
+  // 24 tags at phone width ran off both edges and collided with each other.
+  const perCategory = narrow ? 2 : 4;
   const globeSkills = React.useMemo(
     () =>
       categories.flatMap((category) =>
-        category.skills.slice(0, 4).map((skill) => ({
+        category.skills.slice(0, perCategory).map((skill) => ({
           name: skill.name,
           accent: category.accent,
         })),
       ),
-    [categories],
+    [categories, perCategory],
   );
 
   if (categories.length === 0) return null;
@@ -43,7 +55,8 @@ export function SkillsMatrix({ categories }: { categories: SkillCategory[] }) {
         <SkillsGlobeScene
           skills={globeSkills}
           variant="light"
-          className="h-[24rem] w-full sm:h-[28rem]"
+          radius={narrow ? 3.1 : 4.2}
+          className="h-[20rem] w-full sm:h-[28rem]"
         />
       </Reveal>
 

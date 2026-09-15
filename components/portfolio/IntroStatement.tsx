@@ -28,11 +28,15 @@ export function IntroStatement({
   return (
     <section id="intro" className="scroll-mt-24 py-24 sm:py-32" aria-labelledby="intro-heading">
       <div className="mx-auto max-w-[1600px] px-6 sm:px-10">
-        {/* The core floats over the type, the way a mascot would. */}
+        {/*
+          On phones the core sits in the flow above the heading: overlapping it
+          there buried the words under the orbiting tokens. From `md` up there
+          is room for it to float over the type the way a mascot would.
+        */}
         <div className="relative">
           <InferenceCoreScene
             onRun={setRuns}
-            className="pointer-events-auto absolute left-1/2 top-[-3rem] z-10 h-[clamp(11rem,24vw,20rem)] w-[clamp(11rem,24vw,20rem)] -translate-x-1/2 sm:top-[-5rem]"
+            className="pointer-events-auto relative z-10 mx-auto mb-2 h-[9rem] w-[9rem] md:absolute md:left-1/2 md:top-[-5rem] md:mb-0 md:h-[clamp(13rem,24vw,20rem)] md:w-[clamp(13rem,24vw,20rem)] md:-translate-x-1/2"
           />
 
           <h2

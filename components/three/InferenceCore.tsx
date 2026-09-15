@@ -144,12 +144,15 @@ export default function InferenceCore({ className, onRun }: InferenceCoreProps) 
 
   const trigger = React.useCallback(() => {
     burstAt.current = clockRef.current?.elapsedTime ?? 0;
-    setRuns((value) => {
-      const next = value + 1;
-      onRun?.(next);
-      return next;
-    });
-  }, [onRun]);
+    setRuns((value) => value + 1);
+  }, []);
+
+  // Notifying the parent from inside the state updater ran a setState on
+  // another component during render. React may call an updater more than once,
+  // so it has to stay pure; the callback belongs in an effect.
+  React.useEffect(() => {
+    if (runs > 0) onRun?.(runs);
+  }, [runs, onRun]);
 
   if (reduced) {
     return (

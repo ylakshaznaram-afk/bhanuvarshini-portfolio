@@ -108,10 +108,12 @@ export function SkillsGlobeScene({
   skills,
   className,
   variant = 'dark',
+  radius,
 }: {
   skills: GlobeSkill[];
   className?: string;
   variant?: 'dark' | 'light';
+  radius?: number;
 }) {
   return (
     <WebGLBoundary
@@ -133,7 +135,7 @@ export function SkillsGlobeScene({
         </div>
       }
     >
-      <SkillsGlobe skills={skills} className={className} variant={variant} />
+      <SkillsGlobe skills={skills} className={className} variant={variant} radius={radius} />
     </WebGLBoundary>
   );
 }
