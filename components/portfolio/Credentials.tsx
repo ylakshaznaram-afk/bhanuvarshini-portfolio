@@ -52,6 +52,12 @@ export function Credentials({
               const panelId = `certification-${certification.id}`;
               const courseCount = certification.courses.length;
 
+              // Tie the link icon to the final word. Left to wrap on its own it
+              // dropped onto a line by itself on narrow phones.
+              const words = certification.title.split(' ');
+              const lastWord = words[words.length - 1];
+              const leadingWords = words.slice(0, -1).join(' ');
+
               return (
                 <div key={certification.id} className="row">
                   <div className="grid grid-cols-12 items-baseline gap-3 py-5 sm:gap-6">
@@ -67,11 +73,14 @@ export function Credentials({
                           rel="noreferrer noopener"
                           className="group/link text-[15px] font-medium underline decoration-[var(--rule)] decoration-1 underline-offset-[5px] transition-colors duration-300 hover:decoration-[var(--accent)] sm:text-[17px]"
                         >
-                          {certification.title}
-                          <ExternalLink
-                            aria-hidden
-                            className="ml-1.5 inline-block h-3 w-3 -translate-y-px text-[var(--ink-faint)] transition-colors duration-300 group-hover/link:text-[var(--accent)]"
-                          />
+                          {leadingWords ? `${leadingWords} ` : ''}
+                          <span className="whitespace-nowrap">
+                            {lastWord}
+                            <ExternalLink
+                              aria-hidden
+                              className="ml-1.5 inline-block h-3 w-3 -translate-y-px text-[var(--ink-faint)] transition-colors duration-300 group-hover/link:text-[var(--accent)]"
+                            />
+                          </span>
                           <span className="sr-only"> (opens the verified certificate)</span>
                         </a>
                       ) : (
@@ -80,7 +89,10 @@ export function Credentials({
                         </span>
                       )}{' '}
                       {courseCount ? (
-                        <span className="text-[14px] text-[var(--ink-faint)]">
+                        // Its own line on phones: sharing one with the title
+                        // left the count broken across two lines ("5" / "courses")
+                        // and stranded the link icon.
+                        <span className="mt-1 block whitespace-nowrap text-[13px] text-[var(--ink-faint)] sm:mt-0 sm:inline sm:text-[14px]">
                           {courseCount} course{courseCount === 1 ? '' : 's'}
                         </span>
                       ) : null}
