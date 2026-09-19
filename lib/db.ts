@@ -5,6 +5,7 @@ import path from 'node:path';
 
 import { pgMutate, pgRead, pgSeed } from './db-postgres';
 import { hashPassword } from './crypto';
+import { getSeedContent } from './content';
 import { DEFAULT_USERNAME, createBlankPortfolio, createSeedPortfolio } from './seed';
 import type { ContactMessage, DatabaseShape, Portfolio, User } from './types';
 import { createId } from './utils';
@@ -68,12 +69,17 @@ function seedPassword(): string {
 async function seedDatabase(): Promise<DatabaseShape> {
   const ownerId = createId('usr');
   const password = seedPassword();
-  const email = process.env.SEED_OWNER_EMAIL || 'bhanu.varshini09@gmail.com';
+
+  // Taken from the selected profile rather than hardcoded, so a second client's
+  // deployment does not create an owner account carrying the first client's
+  // name and address.
+  const content = getSeedContent();
+  const email = process.env.SEED_OWNER_EMAIL || content.profile.email;
 
   const owner: User = {
     id: ownerId,
     username: DEFAULT_USERNAME,
-    name: 'Bhanu Varshini',
+    name: content.profile.name,
     email,
     passwordHash: await hashPassword(password),
     role: 'owner',
