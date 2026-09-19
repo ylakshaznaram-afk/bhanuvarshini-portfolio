@@ -1,4 +1,5 @@
 import { bhanuVarshini } from './bhanuvarshini';
+import { chetanAnand } from './chetananand';
 import type { ClientContent } from './types';
 
 export type { ClientContent } from './types';
@@ -12,6 +13,7 @@ export type { ClientContent } from './types';
  */
 export const PROFILES: Record<string, ClientContent> = {
   bhanuvarshini: bhanuVarshini,
+  chetananand: chetanAnand,
 };
 
 const FALLBACK_PROFILE = 'bhanuvarshini';
