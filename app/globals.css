@@ -176,12 +176,13 @@
 /* ------------------------------------------------------------------ *
  * Editorial theme - PUBLIC PORTFOLIO ONLY.
  *
- * Everything below is scoped under `.editorial`, which wraps the public
+ * Everything below is scoped under `.folio`, which wraps the public
  * portfolio and nothing else. The admin dashboard keeps the dark tokens
  * defined at the top of this file, so restyling the portfolio can never
  * affect the CMS.
  * ------------------------------------------------------------------ */
-.editorial {
+.folio {
+  --paper-rgb: 242 241 236;
   --paper: #f2f1ec;
   --paper-2: #e9e8e1;
   --ink: #111a16;
@@ -197,13 +198,13 @@
   font-feature-settings: 'ss01' 1, 'cv05' 1;
 }
 
-.editorial ::selection {
+.folio ::selection {
   background: var(--highlight);
   color: var(--ink);
 }
 
 /* Oversized uppercase display type, the spine of the reference layout. */
-.editorial .display {
+.folio .display {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: -0.035em;
@@ -211,14 +212,14 @@
   color: var(--ink);
 }
 
-.editorial .eyebrow {
+.folio .eyebrow {
   font-size: 12px;
   letter-spacing: 0.01em;
   color: var(--ink-soft);
 }
 
 /* Tiny all-caps monospace label used above each section. */
-.editorial .kicker {
+.folio .kicker {
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 10px;
   text-transform: uppercase;
@@ -226,28 +227,28 @@
   color: var(--ink-faint);
 }
 
-.editorial .rule {
+.folio .rule {
   border-top: 1px solid var(--rule);
 }
 
 /* Indexed archive rows - number, name, meta, chevron. */
-.editorial .row {
+.folio .row {
   border-top: 1px solid var(--rule-soft);
   transition: background-color 0.35s ease, padding-left 0.35s ease;
 }
-.editorial .row:hover {
+.folio .row:hover {
   background: rgba(17, 26, 22, 0.035);
 }
-.editorial .row:last-child {
+.folio .row:last-child {
   border-bottom: 1px solid var(--rule-soft);
 }
 
 /* Link with a rule that wipes in from the left on hover. */
-.editorial .link-wipe {
+.folio .link-wipe {
   position: relative;
   color: var(--ink);
 }
-.editorial .link-wipe::after {
+.folio .link-wipe::after {
   content: '';
   position: absolute;
   left: 0;
@@ -259,13 +260,13 @@
   transform-origin: right;
   transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
-.editorial .link-wipe:hover::after {
+.folio .link-wipe:hover::after {
   transform: scaleX(1);
   transform-origin: left;
 }
 
 /* Solid pill button, inverted ink-on-paper. */
-.editorial .btn-ink {
+.folio .btn-ink {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -277,12 +278,12 @@
   font-weight: 500;
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.3s ease;
 }
-.editorial .btn-ink:hover {
+.folio .btn-ink:hover {
   background: var(--accent);
   transform: translateY(-2px);
 }
 
-.editorial .btn-outline {
+.folio .btn-outline {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -295,14 +296,14 @@
   transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.3s ease,
     background-color 0.3s ease;
 }
-.editorial .btn-outline:hover {
+.folio .btn-outline:hover {
   border-color: var(--ink);
   background: rgba(17, 26, 22, 0.04);
   transform: translateY(-2px);
 }
 
-.editorial input,
-.editorial textarea {
+.folio input,
+.folio textarea {
   background: transparent;
   border: 0;
   border-bottom: 1px solid var(--rule);
@@ -312,18 +313,18 @@
   font-size: 15px;
   transition: border-color 0.3s ease;
 }
-.editorial input::placeholder,
-.editorial textarea::placeholder {
+.folio input::placeholder,
+.folio textarea::placeholder {
   color: var(--ink-faint);
 }
-.editorial input:focus,
-.editorial textarea:focus {
+.folio input:focus,
+.folio textarea:focus {
   outline: none;
   border-bottom-color: var(--ink);
 }
 
 /* Horizontal project rail with peeking neighbours. */
-.editorial .rail {
+.folio .rail {
   display: flex;
   gap: 1.25rem;
   overflow-x: auto;
@@ -331,15 +332,15 @@
   scroll-padding-left: 50%;
   scrollbar-width: none;
 }
-.editorial .rail::-webkit-scrollbar {
+.folio .rail::-webkit-scrollbar {
   display: none;
 }
-.editorial .rail > * {
+.folio .rail > * {
   scroll-snap-align: center;
   flex: 0 0 auto;
 }
 
-.editorial .hairline-grid {
+.folio .hairline-grid {
   background-image: linear-gradient(to right, var(--rule-soft) 1px, transparent 1px);
   background-size: 25% 100%;
 }
@@ -349,31 +350,31 @@
  * portfolio is on screen, repaint the page itself so overscroll and any gap
  * below the content stay on paper instead of flashing the dark ground.
  */
-body:has(.editorial) {
+body:has(.folio) {
   background-color: #f2f1ec;
   background-image: none;
   color: #111a16;
 }
 
 /* The dashboard's neon scrollbar reads as a stray colour bar on paper. */
-html:has(.editorial)::-webkit-scrollbar-track,
-body:has(.editorial)::-webkit-scrollbar-track {
+html:has(.folio)::-webkit-scrollbar-track,
+body:has(.folio)::-webkit-scrollbar-track {
   background: transparent;
 }
-html:has(.editorial)::-webkit-scrollbar-thumb,
-body:has(.editorial)::-webkit-scrollbar-thumb {
+html:has(.folio)::-webkit-scrollbar-thumb,
+body:has(.folio)::-webkit-scrollbar-thumb {
   background: rgba(17, 26, 22, 0.22);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: content-box;
 }
-html:has(.editorial)::-webkit-scrollbar-thumb:hover,
-body:has(.editorial)::-webkit-scrollbar-thumb:hover {
+html:has(.folio)::-webkit-scrollbar-thumb:hover,
+body:has(.folio)::-webkit-scrollbar-thumb:hover {
   background: rgba(17, 26, 22, 0.4);
   background-clip: content-box;
 }
-html:has(.editorial),
-body:has(.editorial) {
+html:has(.folio),
+body:has(.folio) {
   scrollbar-color: rgba(17, 26, 22, 0.28) transparent;
 }
 
@@ -387,21 +388,21 @@ body:has(.editorial) {
   }
 }
 /* Slow the band to a stop so a name can be read. */
-.editorial .marquee-track:hover {
+.folio .marquee-track:hover {
   animation-play-state: paused;
 }
 
 /* Hide the native cursor only where the halo replaces it. */
 /* The halo replaces the arrow, but text fields keep their I-beam. */
 @media (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .editorial,
-  .editorial a,
-  .editorial button {
+  .folio,
+  .folio a,
+  .folio button {
     cursor: none;
   }
-  .editorial input,
-  .editorial textarea,
-  .editorial select {
+  .folio input,
+  .folio textarea,
+  .folio select {
     cursor: auto;
   }
 }
@@ -436,15 +437,70 @@ body:has(.editorial) {
  * where the eye is looking. Desktop keeps the copy clear of the scene, so the
  * glow is dropped there.
  */
-.editorial .over-network {
+.folio .over-network {
   text-shadow:
     0 0 8px var(--paper),
     0 0 18px var(--paper),
-    0 0 34px rgba(242, 241, 236, 0.85);
+    0 0 34px rgb(var(--paper-rgb) / 0.85);
 }
 
 @media (min-width: 768px) {
-  .editorial .over-network {
+  .folio .over-network {
     text-shadow: none;
   }
+}
+
+/* ---------------------------------------------------------------------------
+ * Nebula: the dark palette.
+ *
+ * Only the nine tokens change - every structural rule above is scoped to
+ * `.folio` and shared, so a client's theme is a palette swap rather than a
+ * second stylesheet. The accent and highlight match the colours the 3D scenes
+ * already use in their dark variant, so the type and the geometry agree.
+ *
+ * The body rules repeat their colours literally because custom properties
+ * inherit downwards only: `body` is the parent of `.folio`, so it cannot read
+ * a token defined on it.
+ * ------------------------------------------------------------------------- */
+.folio.nebula {
+  --paper: #060910;
+  --paper-rgb: 6 9 16;
+  --paper-2: #0c1220;
+  --ink: #eaf0fa;
+  --ink-soft: #9aa8c0;
+  --ink-faint: #5d6b85;
+  --rule: #1d2740;
+  --rule-soft: #141c2e;
+  --accent: #22d3ee;
+  --highlight: #8b5cf6;
+}
+
+body:has(.nebula) {
+  background-color: #060910;
+  background-image: none;
+  color: #eaf0fa;
+}
+
+html:has(.nebula)::-webkit-scrollbar-track,
+body:has(.nebula)::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html:has(.nebula)::-webkit-scrollbar-thumb,
+body:has(.nebula)::-webkit-scrollbar-thumb {
+  background: rgba(234, 240, 250, 0.18);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+html:has(.nebula)::-webkit-scrollbar-thumb:hover,
+body:has(.nebula)::-webkit-scrollbar-thumb:hover {
+  background: rgba(234, 240, 250, 0.34);
+  background-clip: content-box;
+}
+
+html:has(.nebula),
+body:has(.nebula) {
+  scrollbar-color: rgba(234, 240, 250, 0.24) transparent;
 }

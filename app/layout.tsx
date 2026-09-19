@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from 'next/font/google';
 
 import { Toaster } from '@/components/ui/toaster';
 import { getDefaultPortfolio } from '@/lib/db';
+import { getSeedContent } from '@/lib/content';
 import { getSiteUrl } from '@/lib/site-url';
 
 import './globals.css';
@@ -66,17 +67,29 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Tuned for the public portfolio, which is the light editorial theme. A dark
- * theme-color tinted the phone browser bar near-black above a cream page, and
- * `color-scheme: dark` made the contact form's native inputs render dark on it.
- * The admin, login and register routes export their own dark viewport.
+ * Follows the portfolio this deployment serves. A mismatched theme-color tints
+ * the phone browser bar against the page, and a mismatched `color-scheme` makes
+ * the contact form's native inputs render in the wrong palette.
+ *
+ * Read from the seeded profile rather than hardcoded, so a dark client's
+ * deployment does not ship a cream browser bar. The admin, login and register
+ * routes export their own dark viewport regardless.
  */
-export const viewport: Viewport = {
-  themeColor: '#f2f1ec',
-  width: 'device-width',
-  initialScale: 1,
-  colorScheme: 'light',
-};
+export function generateViewport(): Viewport {
+  let dark = false;
+  try {
+    dark = getSeedContent().theme === 'nebula';
+  } catch {
+    // An unset or unknown profile falls back to the original light portfolio.
+  }
+
+  return {
+    themeColor: dark ? '#060910' : '#f2f1ec',
+    width: 'device-width',
+    initialScale: 1,
+    colorScheme: dark ? 'dark' : 'light',
+  };
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

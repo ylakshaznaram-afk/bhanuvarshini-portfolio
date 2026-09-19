@@ -8,6 +8,7 @@ import { NeuralScene } from '@/components/three/Scene';
 import { usePrefersReducedMotion } from '@/components/three/pointer';
 import type { Profile } from '@/lib/types';
 import { RoleDisplay } from './RoleDisplay';
+import { useSceneVariant } from './theme';
 
 /** Narrow screens get a smaller, contained network so the copy stays dominant. */
 function useIsNarrow() {
@@ -32,6 +33,7 @@ function useIsNarrow() {
  * which read as two separate cards rather than one hero.
  */
 export function Hero({ profile }: { profile: Profile }) {
+  const sceneVariant = useSceneVariant();
   const narrow = useIsNarrow();
   const reduced = usePrefersReducedMotion();
   const nameParts = profile.name.split(/\s+/).filter(Boolean);
@@ -56,7 +58,7 @@ export function Hero({ profile }: { profile: Profile }) {
           nodeCount={narrow ? 70 : 150}
           radius={narrow ? 5 : 5.6}
           intensity={narrow ? 0.85 : 1}
-          variant="light"
+          variant={sceneVariant}
           scrollDolly
         />
       </div>
@@ -64,7 +66,7 @@ export function Hero({ profile }: { profile: Profile }) {
       {/* A light veil, enough to seat the type without hiding the network. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,var(--paper)_4%,rgba(242,241,236,0.74)_34%,rgba(242,241,236,0.34)_64%,transparent_100%)] md:bg-[linear-gradient(95deg,var(--paper)_6%,rgba(242,241,236,0.94)_30%,rgba(242,241,236,0.45)_52%,transparent_76%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,var(--paper)_4%,rgb(var(--paper-rgb)/0.74)_34%,rgb(var(--paper-rgb)/0.34)_64%,transparent_100%)] md:bg-[linear-gradient(95deg,var(--paper)_6%,rgb(var(--paper-rgb)/0.94)_30%,rgb(var(--paper-rgb)/0.45)_52%,transparent_76%)]"
       />
 
       {/*
@@ -90,7 +92,7 @@ export function Hero({ profile }: { profile: Profile }) {
           */}
           <span
             aria-hidden
-            className="pointer-events-none absolute -inset-x-8 -inset-y-12 bg-[radial-gradient(70%_62%_at_28%_50%,rgba(242,241,236,0.72)_0%,rgba(242,241,236,0.34)_56%,transparent_100%)]"
+            className="pointer-events-none absolute -inset-x-8 -inset-y-12 bg-[radial-gradient(70%_62%_at_28%_50%,rgb(var(--paper-rgb)/0.72)_0%,rgb(var(--paper-rgb)/0.34)_56%,transparent_100%)]"
           />
 
           <div className="over-network relative">

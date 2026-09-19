@@ -6,12 +6,14 @@ import { motion } from 'framer-motion';
 import { SkillsGlobeScene } from '@/components/three/Scene';
 import type { SkillCategory } from '@/lib/types';
 import { Reveal } from './motion-primitives';
+import { useSceneVariant } from './theme';
 
 /**
  * A typographic register of the stack, with the rotating constellation above it
  * as the one piece of spectacle this section allows itself.
  */
 export function SkillsMatrix({ categories }: { categories: SkillCategory[] }) {
+  const sceneVariant = useSceneVariant();
   const [narrow, setNarrow] = React.useState(false);
 
   React.useEffect(() => {
@@ -54,7 +56,7 @@ export function SkillsMatrix({ categories }: { categories: SkillCategory[] }) {
       <Reveal className="mt-8">
         <SkillsGlobeScene
           skills={globeSkills}
-          variant="light"
+          variant={sceneVariant}
           radius={narrow ? 3.1 : 4.2}
           className="h-[20rem] w-full sm:h-[28rem]"
         />

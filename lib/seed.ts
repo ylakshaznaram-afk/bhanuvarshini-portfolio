@@ -12,6 +12,7 @@ export function createSeedPortfolio(userId: string): Portfolio {
   const content = getSeedContent();
   return {
     username: content.username,
+    theme: content.theme,
     userId,
     published: true,
     profile: content.profile,

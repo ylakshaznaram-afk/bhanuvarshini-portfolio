@@ -118,8 +118,13 @@ export interface ContactMessage {
   createdAt: string;
 }
 
+/** Palette a portfolio is rendered in. Absent on records seeded before themes
+ *  existed, which is why every read defaults to 'editorial'. */
+export type PortfolioTheme = 'editorial' | 'nebula';
+
 export interface Portfolio {
   username: string;
+  theme?: PortfolioTheme;
   userId: string;
   published: boolean;
   profile: Profile;
