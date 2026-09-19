@@ -15,9 +15,28 @@ import {
   viewportPointer,
 } from './pointer';
 
-const INK = '#111a16';
-const ACCENT = '#1f4d3d';
-const FAINT = '#b4b9b4';
+/**
+ * Diagram colours. These are WebGL materials, not CSS, so they cannot read a
+ * custom property and have to be handed the palette for the theme in use.
+ * A context rather than props: nine components draw with them, several nested
+ * inside the scenes.
+ */
+interface DiagramPalette {
+  ink: string;
+  accent: string;
+  faint: string;
+}
+
+const PALETTES: Record<'light' | 'dark', DiagramPalette> = {
+  light: { ink: '#111a16', accent: '#1f4d3d', faint: '#b4b9b4' },
+  dark: { ink: '#eaf0fa', accent: '#22d3ee', faint: '#3c4763' },
+};
+
+const PaletteContext = React.createContext<DiagramPalette>(PALETTES.light);
+
+function usePalette(): DiagramPalette {
+  return React.useContext(PaletteContext);
+}
 
 /* ------------------------------------------------------------------ *
  * Shared primitives
@@ -71,7 +90,7 @@ function Label({
 function Box({
   position,
   size = [0.9, 0.55, 0.28],
-  color = INK,
+  color,
   opacity = 1,
   wireframe,
 }: {
@@ -81,11 +100,12 @@ function Box({
   opacity?: number;
   wireframe?: boolean;
 }) {
+  const palette = usePalette();
   return (
     <mesh position={position}>
       <boxGeometry args={size} />
       <meshBasicMaterial
-        color={color}
+        color={color ?? palette.ink}
         transparent
         opacity={opacity}
         wireframe={wireframe}
@@ -95,7 +115,8 @@ function Box({
   );
 }
 
-function Links({ points, color = FAINT }: { points: THREE.Vector3[]; color?: string }) {
+function Links({ points, color }: { points: THREE.Vector3[]; color?: string }) {
+  const palette = usePalette();
   const geometry = React.useMemo(() => {
     const g = new THREE.BufferGeometry();
     g.setFromPoints(points);
@@ -104,7 +125,7 @@ function Links({ points, color = FAINT }: { points: THREE.Vector3[]; color?: str
   React.useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <lineSegments geometry={geometry}>
-      <lineBasicMaterial color={color} transparent opacity={0.55} toneMapped={false} />
+      <lineBasicMaterial color={color ?? palette.faint} transparent opacity={0.55} toneMapped={false} />
     </lineSegments>
   );
 }
@@ -114,7 +135,7 @@ function Packet({
   path,
   speed = 0.35,
   size = 0.1,
-  color = ACCENT,
+  color,
   offset = 0,
 }: {
   path: THREE.Vector3[];
@@ -123,6 +144,7 @@ function Packet({
   color?: string;
   offset?: number;
 }) {
+  const palette = usePalette();
   const ref = React.useRef<THREE.Mesh>(null);
   useFrame((state) => {
     if (!ref.current || path.length < 2) return;
@@ -135,7 +157,7 @@ function Packet({
   return (
     <mesh ref={ref}>
       <sphereGeometry args={[size, 12, 12]} />
-      <meshBasicMaterial color={color} toneMapped={false} />
+      <meshBasicMaterial color={color ?? palette.accent} toneMapped={false} />
     </mesh>
   );
 }
@@ -195,6 +217,7 @@ function Tilt({ children }: { children: React.ReactNode }) {
  * 1. Agentic - a planner/executor/critic loop over shared memory
  * ------------------------------------------------------------------ */
 function AgenticScene() {
+  const palette = usePalette();
   const planner = new THREE.Vector3(0, 1.5, 0);
   const executor = new THREE.Vector3(1.9, -0.5, 0);
   const critic = new THREE.Vector3(-1.9, -0.5, 0);
@@ -206,15 +229,15 @@ function AgenticScene() {
 
   return (
     <Tilt>
-      <Links points={linkPoints} color={INK} />
+      <Links points={linkPoints} color={palette.ink} />
       <Links points={memoryLinks} />
       <Packet path={loop} speed={0.22} />
-      <Packet path={loop} speed={0.22} offset={0.5} size={0.07} color={FAINT} />
+      <Packet path={loop} speed={0.22} offset={0.5} size={0.07} color={palette.faint} />
 
       <Box position={[planner.x, planner.y, 0]} />
       <Box position={[executor.x, executor.y, 0]} />
       <Box position={[critic.x, critic.y, 0]} />
-      <Box position={[memory.x, memory.y, 0]} size={[1.5, 0.4, 0.28]} color={ACCENT} />
+      <Box position={[memory.x, memory.y, 0]} size={[1.5, 0.4, 0.28]} color={palette.accent} />
 
       <Label position={[planner.x, planner.y + 0.62, 0]}>Planner</Label>
       <Label position={[executor.x + 0.15, executor.y - 0.62, 0]}>Executor</Label>
@@ -230,6 +253,7 @@ function AgenticScene() {
  * 2. Retrieval - a query pulling its nearest neighbours out of a cloud
  * ------------------------------------------------------------------ */
 function RetrievalScene() {
+  const palette = usePalette();
   const docs = React.useMemo(() => {
     const random = createRandom(0x2f6b1c);
     return Array.from({ length: 46 }, () => {
@@ -279,7 +303,7 @@ function RetrievalScene() {
   return (
     <Tilt>
       <lineSegments ref={linksRef} geometry={geometry}>
-        <lineBasicMaterial color={ACCENT} transparent opacity={0.75} toneMapped={false} />
+        <lineBasicMaterial color={palette.accent} transparent opacity={0.75} toneMapped={false} />
       </lineSegments>
 
       {docs.map((doc, index) => {
@@ -288,7 +312,7 @@ function RetrievalScene() {
           <mesh key={index} position={doc}>
             <sphereGeometry args={[hit ? 0.11 : 0.055, 10, 10]} />
             <meshBasicMaterial
-              color={hit ? ACCENT : FAINT}
+              color={hit ? palette.accent : palette.faint}
               transparent
               opacity={hit ? 1 : 0.75}
               toneMapped={false}
@@ -313,6 +337,7 @@ function RetrievalScene() {
  * 3. Inference - the same request down a heavy lane and a quantised one
  * ------------------------------------------------------------------ */
 function InferenceScene() {
+  const palette = usePalette();
   const slow = React.useMemo(
     () => [new THREE.Vector3(-2.7, 0.85, 0), new THREE.Vector3(2.7, 0.85, 0)],
     [],
@@ -330,11 +355,11 @@ function InferenceScene() {
           key={`s${i}`}
           position={[-2.2 + i * 0.9, 0.85, 0]}
           size={[0.42, 0.9, 0.42]}
-          color={INK}
+          color={palette.ink}
           opacity={0.9}
         />
       ))}
-      <Packet path={slow} speed={0.16} size={0.13} color={FAINT} />
+      <Packet path={slow} speed={0.16} size={0.13} color={palette.faint} />
 
       {/* Quantised lane: thinner slabs, packet moves visibly faster. */}
       {Array.from({ length: 6 }, (_, i) => (
@@ -342,11 +367,11 @@ function InferenceScene() {
           key={`f${i}`}
           position={[-2.2 + i * 0.9, -0.95, 0]}
           size={[0.42, 0.42, 0.42]}
-          color={ACCENT}
+          color={palette.accent}
           opacity={0.9}
         />
       ))}
-      <Packet path={fast} speed={0.42} size={0.13} color={ACCENT} />
+      <Packet path={fast} speed={0.42} size={0.13} color={palette.accent} />
 
       <Label position={[-2.2, 1.62, 0]} muted>
         FP16
@@ -364,6 +389,7 @@ function InferenceScene() {
  * 4. Training - a frozen base with a small trainable adapter
  * ------------------------------------------------------------------ */
 function TrainingScene() {
+  const palette = usePalette();
   const pulse = React.useRef<THREE.Group>(null);
 
   useFrame((state) => {
@@ -382,7 +408,7 @@ function TrainingScene() {
               key={`${row}-${col}`}
               position={[(col - 2.5) * 0.34, (row - 2.5) * 0.34, 0]}
               size={[0.26, 0.26, 0.1]}
-              color={FAINT}
+              color={palette.faint}
               opacity={0.8}
             />
           )),
@@ -394,8 +420,8 @@ function TrainingScene() {
 
       {/* The adapter: two thin low-rank matrices that visibly train. */}
       <group ref={pulse} position={[1.55, 0, 0]}>
-        <Box position={[-0.42, 0, 0]} size={[0.24, 1.7, 0.16]} color={ACCENT} />
-        <Box position={[0.42, 0, 0]} size={[0.24, 1.7, 0.16]} color={ACCENT} />
+        <Box position={[-0.42, 0, 0]} size={[0.24, 1.7, 0.16]} color={palette.accent} />
+        <Box position={[0.42, 0, 0]} size={[0.24, 1.7, 0.16]} color={palette.accent} />
       </group>
       <Label position={[1.55, 1.35, 0]}>LoRA A · B</Label>
 
@@ -406,7 +432,7 @@ function TrainingScene() {
           new THREE.Vector3(1.97, 0, 0),
           new THREE.Vector3(2.6, 0, 0),
         ]}
-        color={INK}
+        color={palette.ink}
       />
       <Label position={[0.5, -0.75, 0]} muted>
         merge
@@ -422,6 +448,7 @@ function TrainingScene() {
  * 5. Evaluation - candidates scored against a release threshold
  * ------------------------------------------------------------------ */
 function EvaluationScene() {
+  const palette = usePalette();
   const scores = [0.86, 0.62, 0.94, 0.71, 0.48];
   const threshold = 0.75;
   const groupRef = React.useRef<THREE.Group>(null);
@@ -444,7 +471,7 @@ function EvaluationScene() {
           <mesh key={index} position={[-2.4, 1.35 - index * 0.68, 0]}>
             <boxGeometry args={[1, 0.34, 0.2]} />
             <meshBasicMaterial
-              color={score >= threshold ? ACCENT : FAINT}
+              color={score >= threshold ? palette.accent : palette.faint}
               toneMapped={false}
             />
           </mesh>
@@ -457,7 +484,7 @@ function EvaluationScene() {
           new THREE.Vector3(-2.4 + threshold * 4.4, 1.9, 0),
           new THREE.Vector3(-2.4 + threshold * 4.4, -2.1, 0),
         ]}
-        color={INK}
+        color={palette.ink}
       />
       <Label position={[-2.4 + threshold * 4.4, 2.2, 0]}>Threshold</Label>
       <Label position={[-1.55, 2.3, 0]} muted>
@@ -474,6 +501,7 @@ function EvaluationScene() {
  * 6. MLOps - the promotion path from data to production
  * ------------------------------------------------------------------ */
 function MlopsScene() {
+  const palette = usePalette();
   // Short names: the full words overlapped at phone width.
   const stages = ['Data', 'Train', 'Reg', 'Canary', 'Prod'];
   const xs = stages.map((_, i) => -3.1 + i * 1.55);
@@ -495,7 +523,7 @@ function MlopsScene() {
 
   return (
     <Tilt>
-      <Links points={links} color={INK} />
+      <Links points={links} color={palette.ink} />
       <Packet path={main} speed={0.2} />
 
       {stages.map((stage, index) => (
@@ -503,7 +531,7 @@ function MlopsScene() {
           <Box
             position={[xs[index], 0.2, 0]}
             size={[0.8, 0.5, 0.26]}
-            color={index === 4 ? ACCENT : INK}
+            color={index === 4 ? palette.accent : palette.ink}
           />
           {/* Alternate heights so neighbouring names cannot touch. */}
           <Label position={[xs[index], index % 2 === 0 ? 0.95 : -0.5, 0]}>{stage}</Label>
@@ -532,9 +560,11 @@ const SCENES: Record<VisualKind, () => React.JSX.Element> = {
 export interface ProjectVisualProps {
   kind: VisualKind;
   className?: string;
+  /** Diagram palette. Defaults to light so existing callers are unchanged. */
+  variant?: 'dark' | 'light';
 }
 
-export default function ProjectVisual({ kind, className }: ProjectVisualProps) {
+export default function ProjectVisual({ kind, className, variant = 'light' }: ProjectVisualProps) {
   const reduced = usePrefersReducedMotion();
   usePointerTracking();
   useCanvasMeasureKick();
@@ -555,9 +585,11 @@ export default function ProjectVisual({ kind, className }: ProjectVisualProps) {
       >
         <ambientLight intensity={0.8} />
         <FitCamera />
-        <DiagramScale>
-          <Scene />
-        </DiagramScale>
+        <PaletteContext.Provider value={PALETTES[variant]}>
+          <DiagramScale>
+            <Scene />
+          </DiagramScale>
+        </PaletteContext.Provider>
       </Canvas>
     </div>
   );

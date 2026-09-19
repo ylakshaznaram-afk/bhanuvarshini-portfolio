@@ -47,7 +47,20 @@ function buildTokens(): TokenSpec[] {
  * scatter outward and spring back while the core flashes - the visual sketch of
  * a forward pass.
  */
-function Core({ burstAt }: { burstAt: React.MutableRefObject<number> }) {
+/** Materials are WebGL, not CSS, so the theme has to arrive as a value. */
+const CORE_PALETTES = {
+  light: { wire: '#111a16', glow: '#1f4d3d', token: '#1f4d3d' },
+  dark: { wire: '#22d3ee', glow: '#8b5cf6', token: '#22d3ee' },
+} as const;
+
+function Core({
+  burstAt,
+  variant,
+}: {
+  burstAt: React.MutableRefObject<number>;
+  variant: 'dark' | 'light';
+}) {
+  const colors = CORE_PALETTES[variant];
   const groupRef = React.useRef<THREE.Group>(null);
   const coreRef = React.useRef<THREE.Mesh>(null);
   const shellRef = React.useRef<THREE.Mesh>(null);
@@ -108,12 +121,12 @@ function Core({ burstAt }: { burstAt: React.MutableRefObject<number> }) {
     <group ref={groupRef}>
       <mesh ref={coreRef}>
         <icosahedronGeometry args={[0.85, 1]} />
-        <meshBasicMaterial color="#111a16" wireframe transparent opacity={0.85} toneMapped={false} />
+        <meshBasicMaterial color={colors.wire} wireframe transparent opacity={0.85} toneMapped={false} />
       </mesh>
 
       <mesh ref={shellRef}>
         <icosahedronGeometry args={[1.15, 1]} />
-        <meshBasicMaterial color="#1f4d3d" transparent opacity={0.08} toneMapped={false} />
+        <meshBasicMaterial color={colors.glow} transparent opacity={0.08} toneMapped={false} />
       </mesh>
 
       <instancedMesh
@@ -122,7 +135,7 @@ function Core({ burstAt }: { burstAt: React.MutableRefObject<number> }) {
         frustumCulled={false}
       >
         <boxGeometry args={[1, 1, 1]} />
-        <meshBasicMaterial color="#1f4d3d" toneMapped={false} />
+        <meshBasicMaterial color={colors.token} toneMapped={false} />
       </instancedMesh>
     </group>
   );
@@ -131,9 +144,11 @@ function Core({ burstAt }: { burstAt: React.MutableRefObject<number> }) {
 export interface InferenceCoreProps {
   className?: string;
   onRun?: (total: number) => void;
+  /** Defaults to light so existing callers are unchanged. */
+  variant?: 'dark' | 'light';
 }
 
-export default function InferenceCore({ className, onRun }: InferenceCoreProps) {
+export default function InferenceCore({ className, onRun, variant = 'light' }: InferenceCoreProps) {
   const burstAt = React.useRef(0);
   const clockRef = React.useRef<THREE.Clock | null>(null);
   const [runs, setRuns] = React.useState(0);
@@ -180,7 +195,7 @@ export default function InferenceCore({ className, onRun }: InferenceCoreProps) 
           }}
         >
           <ambientLight intensity={0.7} />
-          <Core burstAt={burstAt} />
+          <Core burstAt={burstAt} variant={variant} />
         </Canvas>
       </button>
     </div>

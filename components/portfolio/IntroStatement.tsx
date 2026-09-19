@@ -7,6 +7,7 @@ import { Download, Mail } from 'lucide-react';
 import { InferenceCoreScene } from '@/components/three/Scene';
 import type { Experience, Profile } from '@/lib/types';
 import { InferenceOutput, buildResults } from './InferenceOutput';
+import { useSceneVariant } from './theme';
 import { Reveal } from './motion-primitives';
 
 /**
@@ -25,6 +26,7 @@ export function IntroStatement({
 }) {
   const resumeHref = profile.resumeUrl || `/api/resume?u=${encodeURIComponent(username)}`;
 
+  const sceneVariant = useSceneVariant();
   const [runs, setRuns] = React.useState(0);
   const results = React.useMemo(() => buildResults(experiences), [experiences]);
 
@@ -40,6 +42,7 @@ export function IntroStatement({
         <div className="relative flex flex-col items-center">
           <InferenceCoreScene
             onRun={setRuns}
+            variant={sceneVariant}
             className="pointer-events-auto relative z-10 mb-2 h-[9rem] w-[9rem] md:mb-4 md:h-[clamp(11rem,18vw,15rem)] md:w-[clamp(11rem,18vw,15rem)]"
           />
 

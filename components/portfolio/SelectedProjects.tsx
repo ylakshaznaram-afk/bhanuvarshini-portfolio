@@ -11,6 +11,7 @@ import {
 import { ArrowLeft, ArrowRight, ArrowUpRight, Github } from 'lucide-react';
 
 import { ProjectVisualScene } from '@/components/three/Scene';
+import { useSceneVariant } from './theme';
 import { VISUAL_CAPTIONS, resolveVisualKind } from '@/lib/project-visual';
 import type { Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -29,6 +30,7 @@ function ProjectPlate({
   active: boolean;
   onSelect: () => void;
 }) {
+  const sceneVariant = useSceneVariant();
   const kind = React.useMemo(() => resolveVisualKind(project), [project]);
   const caption = VISUAL_CAPTIONS[kind];
 
@@ -93,7 +95,7 @@ function ProjectPlate({
             diagram's own labels. The description directly under the card says
             the same thing there, so the caption is a wide-screen extra. */}
         <span className="absolute inset-x-0 top-0 bottom-0 md:bottom-10">
-          {active ? <ProjectVisualScene kind={kind} className="absolute inset-0" /> : null}
+          {active ? <ProjectVisualScene kind={kind} variant={sceneVariant} className="absolute inset-0" /> : null}
         </span>
         <span className="pointer-events-none absolute inset-x-0 bottom-4 hidden px-6 text-center md:block">
           <span className="font-mono text-[10px] uppercase leading-tight tracking-[0.18em] text-[var(--ink-faint)]">
