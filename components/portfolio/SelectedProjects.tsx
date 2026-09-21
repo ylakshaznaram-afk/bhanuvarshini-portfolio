@@ -11,6 +11,7 @@ import {
 import { ArrowLeft, ArrowRight, ArrowUpRight, Github } from 'lucide-react';
 
 import { ProjectVisualScene } from '@/components/three/Scene';
+import { FORMATION_BY_KIND, setFormation } from '@/components/three/formation';
 import { useSceneVariant } from './theme';
 import { VISUAL_CAPTIONS, resolveVisualKind } from '@/lib/project-visual';
 import type { Project } from '@/lib/types';
@@ -132,7 +133,12 @@ export function SelectedProjects({ projects }: { projects: Project[] }) {
       }
     });
     setActive(nearest);
-  }, []);
+
+    // Tell the page background which project is in view, so the field behind
+    // the rail holds that project's shape.
+    const project = projects[nearest];
+    if (project) setFormation(FORMATION_BY_KIND[resolveVisualKind(project)]);
+  }, [projects]);
 
   const scrollTo = (index: number) => {
     const node = itemRefs.current[index];

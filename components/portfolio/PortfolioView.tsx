@@ -8,6 +8,7 @@ import { ExperienceIndex } from './ExperienceIndex';
 import { Hero } from './Hero';
 import { IntroStatement } from './IntroStatement';
 import { Navbar } from './Navbar';
+import { PageBackground } from './PageBackground';
 import { PortfolioThemeProvider } from './theme';
 import { SelectedProjects } from './SelectedProjects';
 import { SkillsMatrix } from './SkillsMatrix';
@@ -30,10 +31,19 @@ export function PortfolioView({
   // Records seeded before themes existed have no value, so default to the
   // original light palette rather than rendering them unstyled.
   const theme = portfolio.theme ?? 'editorial';
+  const sceneVariant = theme === 'nebula' ? 'dark' : 'light';
+
 
   return (
     <PortfolioThemeProvider theme={theme}>
       <div className={cn('folio min-h-screen', theme === 'nebula' && 'nebula')}>
+        {/*
+          One background for the whole page rather than one per section: the
+          points are re-targeted as you scroll, so it reads as a single field
+          rearranging itself, and the page holds a single WebGL context.
+        */}
+        <PageBackground variant={sceneVariant} />
+
         <CursorHalo />
         <Navbar
           name={profile.name}

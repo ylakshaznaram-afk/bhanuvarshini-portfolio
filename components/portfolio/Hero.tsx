@@ -4,24 +4,9 @@ import * as React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowDown } from 'lucide-react';
 
-import { LatentFieldScene } from '@/components/three/Scene';
 import { usePrefersReducedMotion } from '@/components/three/pointer';
 import type { Profile } from '@/lib/types';
 import { RoleDisplay } from './RoleDisplay';
-import { useSceneVariant } from './theme';
-
-/** Narrow screens get a smaller, contained network so the copy stays dominant. */
-function useIsNarrow() {
-  const [narrow, setNarrow] = React.useState(false);
-  React.useEffect(() => {
-    const media = window.matchMedia('(max-width: 767px)');
-    const sync = () => setNarrow(media.matches);
-    sync();
-    media.addEventListener('change', sync);
-    return () => media.removeEventListener('change', sync);
-  }, []);
-  return narrow;
-}
 
 /**
  * The name is the headline. A recruiter should be able to read who this is
@@ -33,8 +18,6 @@ function useIsNarrow() {
  * which read as two separate cards rather than one hero.
  */
 export function Hero({ profile }: { profile: Profile }) {
-  const sceneVariant = useSceneVariant();
-  const narrow = useIsNarrow();
   const reduced = usePrefersReducedMotion();
   const nameParts = profile.name.split(/\s+/).filter(Boolean);
   const taglines = profile.heroTaglines.slice(0, 3);
@@ -45,21 +28,6 @@ export function Hero({ profile }: { profile: Profile }) {
       className="relative flex min-h-[100svh] flex-col overflow-hidden"
       aria-label="Introduction"
     >
-      {/*
-        Full-bleed on phones, as it was originally. Legibility comes from
-        drawing the network much fainter there rather than moving it out of the
-        way. On desktop it sits to the right of the copy.
-      */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-      >
-        <LatentFieldScene
-          variant={sceneVariant}
-          intensity={narrow ? 0.72 : 1}
-        />
-      </div>
-
       {/* A light veil, enough to seat the type without hiding the network. */}
       <div
         aria-hidden

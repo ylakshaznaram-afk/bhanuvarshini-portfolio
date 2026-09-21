@@ -1,0 +1,24 @@
+'use client';
+
+import * as React from 'react';
+
+import { MorphFieldScene } from '@/components/three/Scene';
+import { useFormationTracking } from '@/components/three/formation';
+
+/**
+ * The page-wide background and the scroll watch that drives it.
+ *
+ * Kept as its own client component so `PortfolioView` can stay a server
+ * component: the tracking is a hook, and a hook cannot run there. Making the
+ * whole view a client component would have worked too, and cost the server
+ * rendering of every section to add one listener.
+ */
+export function PageBackground({ variant }: { variant: 'dark' | 'light' }) {
+  useFormationTracking();
+
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 z-0">
+      <MorphFieldScene variant={variant} />
+    </div>
+  );
+}
