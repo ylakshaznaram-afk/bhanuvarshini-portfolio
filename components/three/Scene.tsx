@@ -50,6 +50,8 @@ const LatentField = dynamic(() => import('./LatentField'), { ssr: false });
 
 const MorphField = dynamic(() => import('./MorphField'), { ssr: false });
 
+const AgentSwarm = dynamic(() => import('./AgentSwarm'), { ssr: false });
+
 const InferenceCore = dynamic(() => import('./InferenceCore'), {
   ssr: false,
   loading: () => <div className="h-full w-full" />,
@@ -80,6 +82,14 @@ export function NeuralScene(props: React.ComponentProps<typeof NeuralNetworkCanv
   return (
     <WebGLBoundary fallback={props.variant === 'light' ? lightFallback : gradientFallback}>
       <NeuralNetworkCanvas {...props} />
+    </WebGLBoundary>
+  );
+}
+
+export function AgentSwarmScene(props: React.ComponentProps<typeof AgentSwarm>) {
+  return (
+    <WebGLBoundary fallback={gradientFallback}>
+      <AgentSwarm {...props} />
     </WebGLBoundary>
   );
 }

@@ -463,22 +463,22 @@ body:has(.folio) {
  * a token defined on it.
  * ------------------------------------------------------------------------- */
 .folio.nebula {
-  --paper: #060910;
-  --paper-rgb: 6 9 16;
-  --paper-2: #0c1220;
-  --ink: #eaf0fa;
-  --ink-soft: #9aa8c0;
-  --ink-faint: #5d6b85;
-  --rule: #1d2740;
-  --rule-soft: #141c2e;
-  --accent: #22d3ee;
-  --highlight: #8b5cf6;
+  --paper: #030509;
+  --paper-rgb: 3 5 9;
+  --paper-2: #080d16;
+  --ink: #e8f4f6;
+  --ink-soft: #93a5ae;
+  --ink-faint: #56666f;
+  --rule: #14232c;
+  --rule-soft: #0d1820;
+  --accent: #00f2fe;
+  --highlight: #10b981;
 }
 
 body:has(.nebula) {
-  background-color: #060910;
+  background-color: #030509;
   background-image: none;
-  color: #eaf0fa;
+  color: #e8f4f6;
 }
 
 html:has(.nebula)::-webkit-scrollbar-track,
@@ -523,26 +523,26 @@ body:has(.nebula) {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(70% 58% at 74% 12%, rgba(34, 211, 238, 0.2), transparent 70%),
-    radial-gradient(64% 56% at 14% 78%, rgba(139, 92, 246, 0.18), transparent 72%),
-    radial-gradient(48% 42% at 54% 46%, rgba(94, 234, 212, 0.09), transparent 74%),
+    radial-gradient(70% 58% at 74% 12%, rgba(0, 242, 254, 0.18), transparent 70%),
+    radial-gradient(64% 56% at 14% 78%, rgba(16, 185, 129, 0.16), transparent 72%),
+    radial-gradient(48% 42% at 54% 46%, rgba(0, 242, 254, 0.08), transparent 74%),
     radial-gradient(125% 95% at 50% -5%, transparent 42%, rgba(0, 0, 0, 0.6) 100%);
 }
 
 /* Display type carries a faint bloom so it sits in the light rather than on a
  * black rectangle. Kept low: this is a headline, not a neon sign. */
 .folio.nebula .display {
-  text-shadow: 0 0 44px rgba(34, 211, 238, 0.14);
+  text-shadow: 0 0 44px rgba(0, 242, 254, 0.14);
 }
 
 /* The accent line is the one place a real glow is earned. */
 .folio.nebula .display.\!text-\[var\(--accent\)\] {
   text-shadow:
-    0 0 18px rgba(34, 211, 238, 0.35),
-    0 0 52px rgba(34, 211, 238, 0.18);
+    0 0 18px rgba(0, 242, 254, 0.32),
+    0 0 52px rgba(0, 242, 254, 0.16);
 }
 
 /* Panels lift off the background instead of dissolving into it. */
 .folio.nebula .row:hover {
-  background: rgba(34, 211, 238, 0.03);
+  background: rgba(0, 242, 254, 0.035);
 }

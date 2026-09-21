@@ -30,7 +30,7 @@ const COUNT = 3600;
 type Variant = 'dark' | 'light';
 
 const PALETTES: Record<Variant, { low: THREE.Color; high: THREE.Color }> = {
-  dark: { low: new THREE.Color('#1c3f7a'), high: new THREE.Color('#67e8f9') },
+  dark: { low: new THREE.Color('#0b5c66'), high: new THREE.Color('#00f2fe') },
   light: { low: new THREE.Color('#a8b2ab'), high: new THREE.Color('#1f4d3d') },
 };
 

@@ -1,5 +1,6 @@
 import type { Portfolio } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { AgentOrchestrator } from './AgentOrchestrator';
 import { ClosingStatement } from './ClosingStatement';
 import { CursorHalo } from './CursorHalo';
 import { ContactSection } from './ContactSection';
@@ -59,6 +60,7 @@ export function PortfolioView({
             experiences={portfolio.experiences}
           />
           <StatsBand stats={portfolio.stats} />
+          <AgentOrchestrator />
           <TechMarquee categories={portfolio.skillCategories} />
           <SelectedProjects projects={portfolio.projects} />
           <ExperienceIndex experiences={portfolio.experiences} />

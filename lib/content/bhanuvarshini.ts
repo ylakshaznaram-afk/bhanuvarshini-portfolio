@@ -23,7 +23,7 @@ import type { ClientContent } from './types';
 
 const profile: Profile = {
   name: 'Bhanu Varshini',
-  title: 'AI/ML Engineer',
+  title: 'Senior AI/ML & Agentic AI Engineer',
   location: 'San Francisco, CA',
   phone: '(608) 580-3307',
   email: 'bhanu.varshini09@gmail.com',
@@ -32,7 +32,7 @@ const profile: Profile = {
   website: '',
   availability: 'Open to senior AI/ML & Agentic AI roles',
   summary:
-    'AI/ML Engineer with 5+ years of experience building intelligent AI agents, LLM applications, and cloud-scale machine learning systems. Specialized in Agentic AI, RAG, LLM optimization, multi-agent architectures, and production AI infrastructure, with hands-on experience deploying reliable, high-performance AI platforms used by thousands of users.',
+    'AI/ML Engineer with 5+ years of experience building intelligent AI agents, LLM applications, and cloud-scale machine learning systems. Specialized in Agentic AI, RAG, LLM optimization, multi-agent architectures, and production AI infrastructure serving 12,500+ daily active users at Perplexity.',
   heroTaglines: [
     'Agentic AI & Multi-Agent Systems',
     'RAG & Retrieval Infrastructure',
