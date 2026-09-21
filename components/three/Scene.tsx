@@ -46,6 +46,8 @@ const NeuralNetworkCanvas = dynamic(() => import('./NeuralNetworkCanvas'), {
 
 const ParticleField = dynamic(() => import('./ParticleField'), { ssr: false });
 
+const LatentField = dynamic(() => import('./LatentField'), { ssr: false });
+
 const InferenceCore = dynamic(() => import('./InferenceCore'), {
   ssr: false,
   loading: () => <div className="h-full w-full" />,
@@ -76,6 +78,14 @@ export function NeuralScene(props: React.ComponentProps<typeof NeuralNetworkCanv
   return (
     <WebGLBoundary fallback={props.variant === 'light' ? lightFallback : gradientFallback}>
       <NeuralNetworkCanvas {...props} />
+    </WebGLBoundary>
+  );
+}
+
+export function LatentFieldScene(props: React.ComponentProps<typeof LatentField>) {
+  return (
+    <WebGLBoundary fallback={props.variant === 'light' ? lightFallback : gradientFallback}>
+      <LatentField {...props} />
     </WebGLBoundary>
   );
 }

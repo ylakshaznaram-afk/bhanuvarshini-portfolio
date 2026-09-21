@@ -4,7 +4,7 @@ import * as React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowDown } from 'lucide-react';
 
-import { NeuralScene } from '@/components/three/Scene';
+import { LatentFieldScene } from '@/components/three/Scene';
 import { usePrefersReducedMotion } from '@/components/three/pointer';
 import type { Profile } from '@/lib/types';
 import { RoleDisplay } from './RoleDisplay';
@@ -52,14 +52,11 @@ export function Hero({ profile }: { profile: Profile }) {
       */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 md:left-auto md:right-0 md:w-[66%]"
+        className="pointer-events-none absolute inset-0"
       >
-        <NeuralScene
-          nodeCount={narrow ? 70 : 150}
-          radius={narrow ? 5 : 5.6}
-          intensity={narrow ? 0.85 : 1}
+        <LatentFieldScene
           variant={sceneVariant}
-          scrollDolly
+          intensity={narrow ? 0.72 : 1}
         />
       </div>
 
