@@ -97,10 +97,13 @@ export function Hero({ profile }: { profile: Profile }) {
 
           <div className="over-network relative">
             {profile.availability ? (
+              // A bordered pill rather than loose text: on a dark field a bare
+              // line of 10px mono reads as a stray caption. Built from tokens so
+              // it holds up in either palette.
               // Aligned to the first line, not the block: the label wraps to
               // two lines on a phone and a centred dot floated between them.
-              <span className="flex items-start gap-2.5">
-                <span className="relative mt-[5px] flex h-1.5 w-1.5 shrink-0">
+              <span className="inline-flex items-start gap-2.5 rounded-full border border-[var(--rule)] bg-[rgb(var(--paper-rgb)/0.55)] px-3.5 py-2 backdrop-blur-sm">
+                <span className="relative mt-[3px] flex h-1.5 w-1.5 shrink-0">
                   {reduced ? null : (
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent)] opacity-60" />
                   )}

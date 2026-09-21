@@ -504,3 +504,45 @@ html:has(.nebula),
 body:has(.nebula) {
   scrollbar-color: rgba(234, 240, 250, 0.24) transparent;
 }
+
+/* ---------------------------------------------------------------------------
+ * Nebula atmosphere.
+ *
+ * A flat field reads cheap at full-screen size. Two soft lights in the accent
+ * and highlight colours, plus a vignette, give the page depth for the cost of
+ * one painted layer - no extra canvas, no extra animation frame.
+ *
+ * Fixed and behind the content: it sits at z-index -1 so it paints above the
+ * page background but under everything, including the transparent 3D canvases,
+ * which then read as floating inside the atmosphere rather than on top of it.
+ * ------------------------------------------------------------------------- */
+.folio.nebula::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 58% at 74% 12%, rgba(34, 211, 238, 0.2), transparent 70%),
+    radial-gradient(64% 56% at 14% 78%, rgba(139, 92, 246, 0.18), transparent 72%),
+    radial-gradient(48% 42% at 54% 46%, rgba(94, 234, 212, 0.09), transparent 74%),
+    radial-gradient(125% 95% at 50% -5%, transparent 42%, rgba(0, 0, 0, 0.6) 100%);
+}
+
+/* Display type carries a faint bloom so it sits in the light rather than on a
+ * black rectangle. Kept low: this is a headline, not a neon sign. */
+.folio.nebula .display {
+  text-shadow: 0 0 44px rgba(34, 211, 238, 0.14);
+}
+
+/* The accent line is the one place a real glow is earned. */
+.folio.nebula .display.\!text-\[var\(--accent\)\] {
+  text-shadow:
+    0 0 18px rgba(34, 211, 238, 0.35),
+    0 0 52px rgba(34, 211, 238, 0.18);
+}
+
+/* Panels lift off the background instead of dissolving into it. */
+.folio.nebula .row:hover {
+  background: rgba(34, 211, 238, 0.03);
+}
