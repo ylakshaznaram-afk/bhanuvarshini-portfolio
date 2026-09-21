@@ -15,8 +15,8 @@ import { viewportPointer } from '../pointer';
  * That reads as a volume of energy rather than a lit ball, and it means the
  * object never puts a solid mass behind the text sitting over it.
  *
- * Deliberately off-centre and modest in size: the brief wants a focal element,
- * not something the copy has to compete with.
+ * Deliberately pushed out to the lower right and set deep. The copy is centred,
+ * so anything nearer the middle would sit behind the name rather than beside it.
  */
 
 const vertexShader = /* glsl */ `
@@ -140,7 +140,7 @@ export function Core({
   });
 
   return (
-    <group ref={groupRef} position={[7.2, 1.6, -13]}>
+    <group ref={groupRef} position={[10.6, -2.4, -15]}>
       <mesh material={material}>
         <icosahedronGeometry args={[3.4, 6]} />
       </mesh>

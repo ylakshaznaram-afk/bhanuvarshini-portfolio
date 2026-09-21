@@ -28,10 +28,12 @@ export function Hero({ profile }: { profile: Profile }) {
       className="relative flex min-h-[100svh] flex-col overflow-hidden"
       aria-label="Introduction"
     >
-      {/* A light veil, enough to seat the type without hiding the network. */}
+      {/* A veil to seat the type without hiding the environment. Symmetric now
+          that the copy is centred: the old one washed left to right, which was
+          right for left-aligned text and wrong for this. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,var(--paper)_4%,rgb(var(--paper-rgb)/0.74)_34%,rgb(var(--paper-rgb)/0.34)_64%,transparent_100%)] md:bg-[linear-gradient(95deg,var(--paper)_6%,rgb(var(--paper-rgb)/0.94)_30%,rgb(var(--paper-rgb)/0.45)_52%,transparent_76%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,var(--paper)_4%,rgb(var(--paper-rgb)/0.74)_34%,rgb(var(--paper-rgb)/0.34)_64%,transparent_100%)] md:bg-[linear-gradient(to_top,rgb(var(--paper-rgb)/0.6)_0%,rgb(var(--paper-rgb)/0.2)_42%,transparent_78%)]"
       />
 
       {/*
@@ -47,7 +49,7 @@ export function Hero({ profile }: { profile: Profile }) {
           transition={{ duration: 0.85, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
           // A fixed measure, not `ch`: this wrapper sits at the body size, so a
           // ch-based cap resolved far narrower than the display type inside it.
-          className="relative max-w-[38rem]"
+          className="relative mx-auto max-w-[42rem] text-center"
         >
           {/*
             A local wash rather than a change to the veil above. On phones the
@@ -57,7 +59,7 @@ export function Hero({ profile }: { profile: Profile }) {
           */}
           <span
             aria-hidden
-            className="pointer-events-none absolute -inset-x-8 -inset-y-12 bg-[radial-gradient(70%_62%_at_28%_50%,rgb(var(--paper-rgb)/0.72)_0%,rgb(var(--paper-rgb)/0.34)_56%,transparent_100%)]"
+            className="pointer-events-none absolute -inset-x-8 -inset-y-12 bg-[radial-gradient(72%_64%_at_50%_50%,rgb(var(--paper-rgb)/0.72)_0%,rgb(var(--paper-rgb)/0.34)_58%,transparent_100%)]"
           />
 
           <div className="over-network relative">
@@ -67,7 +69,7 @@ export function Hero({ profile }: { profile: Profile }) {
               // it holds up in either palette.
               // Aligned to the first line, not the block: the label wraps to
               // two lines on a phone and a centred dot floated between them.
-              <span className="inline-flex items-start gap-2.5 rounded-full border border-[var(--rule)] bg-[rgb(var(--paper-rgb)/0.55)] px-3.5 py-2 backdrop-blur-sm">
+              <span className="mx-auto inline-flex items-start gap-2.5 rounded-full border border-[var(--rule)] bg-[rgb(var(--paper-rgb)/0.55)] px-3.5 py-2 backdrop-blur-sm">
                 <span className="relative mt-[3px] flex h-1.5 w-1.5 shrink-0">
                   {reduced ? null : (
                     <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[var(--accent)] opacity-60" />
@@ -117,7 +119,7 @@ export function Hero({ profile }: { profile: Profile }) {
                       delay: 0.55 + index * 0.1,
                       ease: [0.22, 1, 0.36, 1],
                     }}
-                    className="flex items-center gap-3 text-[13px] text-[var(--ink-soft)] sm:text-[14.5px]"
+                    className="flex items-center justify-center gap-3 text-[13px] text-[var(--ink-soft)] sm:text-[14.5px]"
                   >
                     <span
                       aria-hidden
@@ -133,7 +135,7 @@ export function Hero({ profile }: { profile: Profile }) {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.9, duration: 0.6 }}
-              className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3"
+              className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-3"
             >
               {profile.location ? <span className="kicker">{profile.location}</span> : null}
               <a
