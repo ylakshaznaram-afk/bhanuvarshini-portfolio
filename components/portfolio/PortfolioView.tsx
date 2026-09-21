@@ -7,6 +7,7 @@ import { ContactSection } from './ContactSection';
 import { Credentials } from './Credentials';
 import { ExperienceIndex } from './ExperienceIndex';
 import { Hero } from './Hero';
+import { InferenceRace } from './InferenceRace';
 import { IntroStatement } from './IntroStatement';
 import { Navbar } from './Navbar';
 import { PageBackground } from './PageBackground';
@@ -64,6 +65,7 @@ export function PortfolioView({
           <AgentOrchestrator />
           <TechMarquee categories={portfolio.skillCategories} />
           <SelectedProjects projects={portfolio.projects} />
+          <InferenceRace />
           <RetrievalDemo />
           <ExperienceIndex experiences={portfolio.experiences} />
           <SkillsMatrix categories={portfolio.skillCategories} />

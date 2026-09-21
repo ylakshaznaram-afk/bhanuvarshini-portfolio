@@ -42,14 +42,14 @@ export function Hero({ profile }: { profile: Profile }) {
         top, where the network still shows through; on desktop it sits level
         with the core on the right.
       */}
-      <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-6 pb-16 pt-24 sm:px-10 sm:pt-28 md:pb-24">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-6 pb-[24vh] pt-24 sm:px-10 sm:pt-28">
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.85, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
           // A fixed measure, not `ch`: this wrapper sits at the body size, so a
           // ch-based cap resolved far narrower than the display type inside it.
-          className="relative mx-auto max-w-[42rem] text-center"
+          className="relative mx-auto max-w-[52rem] text-center"
         >
           {/*
             A local wash rather than a change to the veil above. On phones the
@@ -87,7 +87,7 @@ export function Hero({ profile }: { profile: Profile }) {
 
             {/* Capped well below the viewport-scaled size: at desktop widths the
                 unclamped value ran to ~180px, which overwhelmed the page. */}
-            <h1 className="display mt-5 text-[clamp(2.5rem,9vw,4.75rem)]">
+            <h1 className="display mt-5 whitespace-nowrap text-[clamp(1.55rem,7vw,4.1rem)]">
               {nameParts.map((part, index) => (
                 <motion.span
                   key={`${part}-${index}`}
@@ -98,9 +98,10 @@ export function Hero({ profile }: { profile: Profile }) {
                     delay: 0.1 + index * 0.08,
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className="block"
+                  className="inline-block"
                 >
                   {part}
+                  {index < nameParts.length - 1 ? ' ' : ''}
                 </motion.span>
               ))}
             </h1>
