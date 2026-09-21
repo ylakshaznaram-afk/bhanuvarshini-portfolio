@@ -80,7 +80,7 @@ export function Hero({ profile }: { profile: Profile }) {
 
             <RoleDisplay
               title={profile.title}
-              className="display mt-4 text-[clamp(1.5rem,3.6vw,2.4rem)] leading-[0.95] !text-[var(--accent)]"
+              className="display mt-4 text-[clamp(1.5rem,3.6vw,2.4rem)] !leading-[1.12] !text-[var(--accent)]"
             />
 
             {/* Capped well below the viewport-scaled size: at desktop widths the

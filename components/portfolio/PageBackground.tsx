@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 
-import { MorphFieldScene } from '@/components/three/Scene';
+import { SpaceBackgroundScene } from '@/components/three/Scene';
 import { useFormationTracking } from '@/components/three/formation';
 
 /**
@@ -18,7 +18,7 @@ export function PageBackground({ variant }: { variant: 'dark' | 'light' }) {
 
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-0">
-      <MorphFieldScene variant={variant} />
+      <SpaceBackgroundScene variant={variant} />
     </div>
   );
 }
