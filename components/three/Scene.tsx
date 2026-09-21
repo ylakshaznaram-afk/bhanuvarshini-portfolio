@@ -54,6 +54,8 @@ const AgentSwarm = dynamic(() => import('./AgentSwarm'), { ssr: false });
 
 const SpaceBackground = dynamic(() => import('./space/SpaceBackground'), { ssr: false });
 
+const RetrievalSpace = dynamic(() => import('./RetrievalSpace'), { ssr: false });
+
 const InferenceCore = dynamic(() => import('./InferenceCore'), {
   ssr: false,
   loading: () => <div className="h-full w-full" />,
@@ -84,6 +86,16 @@ export function NeuralScene(props: React.ComponentProps<typeof NeuralNetworkCanv
   return (
     <WebGLBoundary fallback={props.variant === 'light' ? lightFallback : gradientFallback}>
       <NeuralNetworkCanvas {...props} />
+    </WebGLBoundary>
+  );
+}
+
+export function RetrievalSpaceScene(
+  props: React.ComponentProps<typeof RetrievalSpace>,
+) {
+  return (
+    <WebGLBoundary fallback={gradientFallback}>
+      <RetrievalSpace {...props} />
     </WebGLBoundary>
   );
 }

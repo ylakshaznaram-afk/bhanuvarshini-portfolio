@@ -11,6 +11,7 @@ import { IntroStatement } from './IntroStatement';
 import { Navbar } from './Navbar';
 import { PageBackground } from './PageBackground';
 import { PortfolioThemeProvider } from './theme';
+import { RetrievalDemo } from './RetrievalDemo';
 import { SelectedProjects } from './SelectedProjects';
 import { SkillsMatrix } from './SkillsMatrix';
 import { StatsBand } from './StatsBand';
@@ -63,6 +64,7 @@ export function PortfolioView({
           <AgentOrchestrator />
           <TechMarquee categories={portfolio.skillCategories} />
           <SelectedProjects projects={portfolio.projects} />
+          <RetrievalDemo />
           <ExperienceIndex experiences={portfolio.experiences} />
           <SkillsMatrix categories={portfolio.skillCategories} />
           <Credentials
