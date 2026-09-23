@@ -1,6 +1,7 @@
 import type { Portfolio } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { AgentOrchestrator } from './AgentOrchestrator';
+import { AgentPipelineBridge } from './AgentPipelineBridge';
 import { ClosingStatement } from './ClosingStatement';
 import { CursorHalo } from './CursorHalo';
 import { ContactSection } from './ContactSection';
@@ -34,18 +35,16 @@ export function PortfolioView({
   // Records seeded before themes existed have no value, so default to the
   // original light palette rather than rendering them unstyled.
   const theme = portfolio.theme ?? 'editorial';
-  const sceneVariant = theme === 'nebula' ? 'dark' : 'light';
-
 
   return (
     <PortfolioThemeProvider theme={theme}>
-      <div className={cn('folio min-h-screen', theme === 'nebula' && 'nebula')}>
+      <>
         {/*
           One background for the whole page rather than one per section: the
           points are re-targeted as you scroll, so it reads as a single field
           rearranging itself, and the page holds a single WebGL context.
         */}
-        <PageBackground variant={sceneVariant} />
+        <PageBackground />
 
         <CursorHalo />
         <Navbar
@@ -56,6 +55,7 @@ export function PortfolioView({
 
         <main>
           <Hero profile={profile} />
+          <AgentPipelineBridge />
           <IntroStatement
             profile={profile}
             username={username}
@@ -77,7 +77,7 @@ export function PortfolioView({
         </main>
 
         <ClosingStatement profile={profile} />
-      </div>
+      </>
     </PortfolioThemeProvider>
   );
 }

@@ -39,6 +39,35 @@ export interface Hit {
 }
 
 const DOC_COUNT = 900;
+
+type Variant = 'dark' | 'light';
+
+/**
+ * Colours per theme. On cream, the dark palette's white query point vanished
+ * outright, and additive blending summed overlapping points towards white, so
+ * the densest clusters bleached out. The light palette draws in ink and uses
+ * normal blending instead.
+ */
+const PALETTES = {
+  dark: {
+    dim: '#3b7f9e',
+    hot: '#00f2fe',
+    warm: '#10b981',
+    query: '#ffffff',
+    denseLink: '#00f2fe',
+    sparseLink: '#10b981',
+    blending: THREE.AdditiveBlending,
+  },
+  light: {
+    dim: '#9aaba3',
+    hot: '#1f4d3d',
+    warm: '#b5651d',
+    query: '#111a16',
+    denseLink: '#1f4d3d',
+    sparseLink: '#b5651d',
+    blending: THREE.NormalBlending,
+  },
+} as const;
 const TOP_K = 6;
 
 /** Clusters named for the areas her own systems cover. */
@@ -97,11 +126,14 @@ function Space({
   mode,
   onHits,
   reduced,
+  variant,
 }: {
   mode: RetrievalMode;
   onHits: (hits: Hit[]) => void;
   reduced: boolean;
+  variant: Variant;
 }) {
+  const palette = PALETTES[variant];
   const corpus = React.useMemo(() => buildCorpus(), []);
   const linkGeometry = React.useMemo(() => {
     const geo = new THREE.BufferGeometry();
@@ -127,9 +159,9 @@ function Space({
   );
   const best = React.useMemo(() => new Int32Array(TOP_K), []);
   const query = React.useMemo(() => new THREE.Vector3(), []);
-  const dim = React.useMemo(() => new THREE.Color('#3b7f9e'), []);
-  const hot = React.useMemo(() => new THREE.Color('#00f2fe'), []);
-  const warm = React.useMemo(() => new THREE.Color('#10b981'), []);
+  const dim = React.useMemo(() => new THREE.Color(palette.dim), [palette]);
+  const hot = React.useMemo(() => new THREE.Color(palette.hot), [palette]);
+  const warm = React.useMemo(() => new THREE.Color(palette.warm), [palette]);
   const scratch = React.useMemo(() => new THREE.Color(), []);
 
   const lastReport = React.useRef(0);
@@ -256,14 +288,14 @@ function Space({
           transparent
           opacity={0.95}
           depthWrite={false}
-          blending={THREE.AdditiveBlending}
+          blending={palette.blending}
           toneMapped={false}
         />
       </points>
 
       <lineSegments geometry={linkGeometry}>
         <lineBasicMaterial
-          color={mode === 'sparse' ? '#10b981' : '#00f2fe'}
+          color={mode === 'sparse' ? palette.sparseLink : palette.denseLink}
           transparent
           opacity={0.5}
           toneMapped={false}
@@ -273,7 +305,7 @@ function Space({
       {/* The query vector itself */}
       <mesh ref={queryRef}>
         <sphereGeometry args={[0.16, 16, 16]} />
-        <meshBasicMaterial color="#ffffff" toneMapped={false} />
+        <meshBasicMaterial color={palette.query} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -296,9 +328,16 @@ export interface RetrievalSpaceProps {
   className?: string;
   mode: RetrievalMode;
   onHits: (hits: Hit[]) => void;
+  /** Defaults to dark, which is what the scene was first drawn for. */
+  variant?: Variant;
 }
 
-export default function RetrievalSpace({ className, mode, onHits }: RetrievalSpaceProps) {
+export default function RetrievalSpace({
+  className,
+  mode,
+  onHits,
+  variant = 'dark',
+}: RetrievalSpaceProps) {
   const reduced = usePrefersReducedMotion();
   usePointerTracking();
   useCanvasMeasureKick();
@@ -312,7 +351,7 @@ export default function RetrievalSpace({ className, mode, onHits }: RetrievalSpa
         onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
       >
         <FitCamera />
-        <Space mode={mode} onHits={onHits} reduced={reduced} />
+        <Space mode={mode} onHits={onHits} reduced={reduced} variant={variant} />
       </Canvas>
     </div>
   );

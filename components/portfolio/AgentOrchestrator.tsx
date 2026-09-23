@@ -7,6 +7,7 @@ import { Play } from 'lucide-react';
 import { AgentSwarmScene } from '@/components/three/Scene';
 import { cn } from '@/lib/utils';
 import { Reveal } from './motion-primitives';
+import { useSceneVariant } from './theme';
 
 /**
  * A playground that runs one of her pipelines step by step and reports what it
@@ -88,6 +89,7 @@ const TASKS: Task[] = [
 type Phase = 'idle' | 'running' | 'done';
 
 export function AgentOrchestrator() {
+  const variant = useSceneVariant();
   const [taskIndex, setTaskIndex] = React.useState(0);
   const [phase, setPhase] = React.useState<Phase>('idle');
   const [step, setStep] = React.useState(-1);
@@ -248,7 +250,7 @@ export function AgentOrchestrator() {
           {/* The topology it runs on */}
           <div className="lg:col-span-5">
             <div className="relative aspect-square w-full overflow-hidden rounded-sm border border-[var(--rule-soft)] bg-[var(--paper-2)]">
-              <AgentSwarmScene className="absolute inset-0" />
+              <AgentSwarmScene variant={variant} className="absolute inset-0" />
               <p className="kicker absolute inset-x-0 bottom-4 text-center">
                 Planner · Executor · Critic · Memory
               </p>

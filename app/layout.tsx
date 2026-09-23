@@ -71,20 +71,31 @@ export async function generateMetadata(): Promise<Metadata> {
  * the phone browser bar against the page, and a mismatched `color-scheme` makes
  * the contact form's native inputs render in the wrong palette.
  *
- * Read from the seeded profile rather than hardcoded, so a dark client's
- * deployment does not ship a cream browser bar. The admin, login and register
- * routes export their own dark viewport regardless.
+ * Read from the live record first. It used to read the seed file, which is
+ * only consulted when a database is created - so switching a live portfolio
+ * between day and night changed the page but left the browser bar on the old
+ * theme. The seed is the fallback for when the database cannot be reached, as
+ * during a build. A visitor's own day/night choice is applied on the client by
+ * the theme provider, which rewrites the same tag. The admin, login and
+ * register routes export their own dark viewport regardless.
  */
-export function generateViewport(): Viewport {
+export async function generateViewport(): Promise<Viewport> {
   let dark = false;
   try {
-    dark = getSeedContent().theme === 'nebula';
+    const portfolio = await getDefaultPortfolio();
+    // Same rule as PortfolioView: a record with no theme renders day, so the
+    // bar must too. Only a missing record falls through to the seed.
+    dark = portfolio ? portfolio.theme === 'nebula' : getSeedContent().theme === 'nebula';
   } catch {
-    // An unset or unknown profile falls back to the original light portfolio.
+    try {
+      dark = getSeedContent().theme === 'nebula';
+    } catch {
+      // An unset or unknown profile falls back to the original light portfolio.
+    }
   }
 
   return {
-    themeColor: dark ? '#060910' : '#f2f1ec',
+    themeColor: dark ? '#04060a' : '#f2f1ec',
     width: 'device-width',
     initialScale: 1,
     colorScheme: dark ? 'dark' : 'light',

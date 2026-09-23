@@ -4,6 +4,7 @@ import * as React from 'react';
 
 import { SpaceBackgroundScene } from '@/components/three/Scene';
 import { useFormationTracking } from '@/components/three/formation';
+import { useSceneVariant } from './theme';
 
 /**
  * The page-wide background and the scroll watch that drives it.
@@ -13,7 +14,10 @@ import { useFormationTracking } from '@/components/three/formation';
  * whole view a client component would have worked too, and cost the server
  * rendering of every section to add one listener.
  */
-export function PageBackground({ variant }: { variant: 'dark' | 'light' }) {
+export function PageBackground() {
+  // Read, not received: the visitor can change the theme after this page was
+  // rendered, and a prop fixed on the server would keep the old palette.
+  const variant = useSceneVariant();
   useFormationTracking();
 
   return (

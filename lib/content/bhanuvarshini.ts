@@ -470,7 +470,7 @@ const certifications: Certification[] = [
 
 export const bhanuVarshini: ClientContent = {
   username: 'bhanuvarshini',
-  theme: 'nebula',
+  theme: 'editorial',
   profile,
   stats,
   experiences,

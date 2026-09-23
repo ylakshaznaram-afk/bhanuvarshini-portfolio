@@ -31,7 +31,7 @@ export function IntroStatement({
   const results = React.useMemo(() => buildResults(experiences), [experiences]);
 
   return (
-    <section id="intro" className="scroll-mt-24 py-24 sm:py-32" aria-labelledby="intro-heading">
+    <section id="intro" className="scroll-mt-24 pt-8 pb-24 sm:pt-12 sm:pb-32" aria-labelledby="intro-heading">
       <div className="mx-auto max-w-[1600px] px-6 sm:px-10">
         {/*
           The core sits in the flow above the heading at every size. It used to

@@ -42,7 +42,7 @@ export function Hero({ profile }: { profile: Profile }) {
         top, where the network still shows through; on desktop it sits level
         with the core on the right.
       */}
-      <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-6 pb-[24vh] pt-24 sm:px-10 sm:pt-28">
+      <div className="relative z-10 mx-auto flex w-full max-w-[1600px] flex-1 flex-col justify-center px-6 pb-14 pt-24 sm:px-10 sm:pb-20 sm:pt-28">
         <motion.div
           initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
@@ -140,7 +140,7 @@ export function Hero({ profile }: { profile: Profile }) {
             >
               {profile.location ? <span className="kicker">{profile.location}</span> : null}
               <a
-                href="#intro"
+                href="#agent-topology"
                 className="group inline-flex items-center gap-2.5 text-[13px] text-[var(--ink-soft)]"
               >
                 Scroll down

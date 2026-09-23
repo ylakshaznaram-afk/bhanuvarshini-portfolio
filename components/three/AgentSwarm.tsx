@@ -24,21 +24,29 @@ import {
  * dispatched down an edge and a result comes back.
  */
 
-const TEAL = new THREE.Color('#00f2fe');
-const EMERALD = new THREE.Color('#10b981');
+type Variant = 'dark' | 'light';
+
+/**
+ * Colours per theme. The swarm was drawn for night only; on cream its pale
+ * cyan packets - the traffic that is the whole point of the picture - were
+ * close to invisible.
+ */
+const PALETTES = {
+  dark: { primary: '#00f2fe', secondary: '#10b981', edge: '#00f2fe', edgeOpacity: 0.22, packet: '#7dfcff' },
+  light: { primary: '#1f4d3d', secondary: '#4f7a68', edge: '#1f4d3d', edgeOpacity: 0.34, packet: '#1f4d3d' },
+} as const;
 
 interface Hub {
   name: string;
   role: string;
   position: THREE.Vector3;
-  color: THREE.Color;
 }
 
 const HUBS: Hub[] = [
-  { name: 'Planner', role: 'decomposes the task', position: new THREE.Vector3(0, 2.5, 0), color: TEAL },
-  { name: 'Executor', role: 'calls the tools', position: new THREE.Vector3(2.9, -0.6, 0.7), color: EMERALD },
-  { name: 'Critic', role: 'checks the result', position: new THREE.Vector3(-2.9, -0.6, -0.7), color: TEAL },
-  { name: 'Memory', role: 'keeps the context', position: new THREE.Vector3(0, -2.6, 0.4), color: EMERALD },
+  { name: 'Planner', role: 'decomposes the task', position: new THREE.Vector3(0, 2.5, 0) },
+  { name: 'Executor', role: 'calls the tools', position: new THREE.Vector3(2.9, -0.6, 0.7) },
+  { name: 'Critic', role: 'checks the result', position: new THREE.Vector3(-2.9, -0.6, -0.7) },
+  { name: 'Memory', role: 'keeps the context', position: new THREE.Vector3(0, -2.6, 0.4) },
 ];
 
 /** Every ordered pair, so traffic can run both ways around the loop. */
@@ -59,7 +67,8 @@ interface Pulse {
   reverse: boolean;
 }
 
-function Swarm({ reduced }: { reduced: boolean }) {
+function Swarm({ reduced, variant }: { reduced: boolean; variant: Variant }) {
+  const palette = PALETTES[variant];
   const groupRef = React.useRef<THREE.Group>(null);
   const pulsesRef = React.useRef<THREE.InstancedMesh>(null);
   const haloRefs = React.useRef<Array<THREE.Mesh | null>>([]);
@@ -138,7 +147,12 @@ function Swarm({ reduced }: { reduced: boolean }) {
   return (
     <group ref={groupRef}>
       <lineSegments geometry={edgeGeometry}>
-        <lineBasicMaterial color="#00f2fe" transparent opacity={0.22} toneMapped={false} />
+        <lineBasicMaterial
+          color={palette.edge}
+          transparent
+          opacity={palette.edgeOpacity}
+          toneMapped={false}
+        />
       </lineSegments>
 
       <instancedMesh
@@ -151,7 +165,7 @@ function Swarm({ reduced }: { reduced: boolean }) {
         frustumCulled={false}
       >
         <sphereGeometry args={[1, 8, 8]} />
-        <meshBasicMaterial color="#7dfcff" toneMapped={false} />
+        <meshBasicMaterial color={palette.packet} toneMapped={false} />
       </instancedMesh>
 
       {HUBS.map((hub, index) => (
@@ -159,7 +173,7 @@ function Swarm({ reduced }: { reduced: boolean }) {
           <mesh>
             <icosahedronGeometry args={[0.42, 1]} />
             <meshBasicMaterial
-              color={hub.color}
+              color={index % 2 === 0 ? palette.primary : palette.secondary}
               wireframe
               transparent
               opacity={0.85}
@@ -172,7 +186,12 @@ function Swarm({ reduced }: { reduced: boolean }) {
             }}
           >
             <sphereGeometry args={[0.78, 24, 24]} />
-            <meshBasicMaterial color={hub.color} transparent opacity={0.1} toneMapped={false} />
+            <meshBasicMaterial
+              color={index % 2 === 0 ? palette.primary : palette.secondary}
+              transparent
+              opacity={0.1}
+              toneMapped={false}
+            />
           </mesh>
 
           <Html center position={[0, 0.98, 0]} zIndexRange={[8, 0]}>
@@ -204,9 +223,11 @@ function FitCamera() {
 
 export interface AgentSwarmProps {
   className?: string;
+  /** Defaults to dark, which is what the swarm was first drawn for. */
+  variant?: Variant;
 }
 
-export default function AgentSwarm({ className }: AgentSwarmProps) {
+export default function AgentSwarm({ className, variant = 'dark' }: AgentSwarmProps) {
   const reduced = usePrefersReducedMotion();
   usePointerTracking();
   useCanvasMeasureKick();
@@ -220,7 +241,7 @@ export default function AgentSwarm({ className }: AgentSwarmProps) {
         onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
       >
         <FitCamera />
-        <Swarm reduced={reduced} />
+        <Swarm reduced={reduced} variant={variant} />
       </Canvas>
     </div>
   );

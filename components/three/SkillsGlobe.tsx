@@ -32,11 +32,16 @@ function OrbitingTags({
   skills,
   radius,
   onHover,
+  onPin,
+  pinned,
   light,
 }: {
   skills: GlobeSkill[];
   radius: number;
   onHover: (name: string | null) => void;
+  /** Clicking a tag pins it, so its name stays readable. */
+  onPin: (name: string) => void;
+  pinned: string | null;
   light: boolean;
 }) {
   const groupRef = React.useRef<THREE.Group>(null);
@@ -119,13 +124,16 @@ function OrbitingTags({
           >
             <button
               type="button"
+              onClick={() => onPin(skill.name)}
               onMouseEnter={() => onHover(skill.name)}
               onMouseLeave={() => onHover(null)}
               onFocus={() => onHover(skill.name)}
               onBlur={() => onHover(null)}
+              aria-pressed={pinned === skill.name}
               className={cn(
                 'whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-medium transition-transform duration-200',
                 'hover:scale-110 focus-visible:scale-110 focus-visible:outline-none',
+                pinned === skill.name && 'scale-110 ring-2 ring-[var(--accent)]',
                 light
                   ? INK_CHIP
                   : cn('bg-slate-950/80 backdrop-blur-md', ACCENTS[skill.accent] ?? ACCENTS.cyan),
@@ -155,6 +163,9 @@ export default function SkillsGlobe({
 }: SkillsGlobeProps) {
   const light = variant === 'light';
   const [hovered, setHovered] = React.useState<string | null>(null);
+  // Hover reveals a name, a click keeps it. Without this the tags were buttons
+  // that did nothing at all on a touch screen, where there is no hover.
+  const [pinned, setPinned] = React.useState<string | null>(null);
   const reduced = usePrefersReducedMotion();
   usePointerTracking();
   useCanvasMeasureKick();
@@ -189,7 +200,14 @@ export default function SkillsGlobe({
         onCreated={({ gl }) => gl.setClearColor(0x000000, 0)}
       >
         <ambientLight intensity={0.6} />
-        <OrbitingTags skills={skills} radius={radius} onHover={setHovered} light={light} />
+        <OrbitingTags
+          skills={skills}
+          radius={radius}
+          onHover={setHovered}
+          onPin={(name) => setPinned((current) => (current === name ? null : name))}
+          pinned={pinned}
+          light={light}
+        />
       </Canvas>
       <p
         aria-live="polite"
@@ -198,7 +216,7 @@ export default function SkillsGlobe({
           light ? 'text-[var(--ink-faint)]' : 'text-slate-500',
         )}
       >
-        {hovered ?? 'Drag your cursor to rotate the constellation'}
+        {hovered ?? pinned ?? 'Drag to rotate · tap a skill to pin it'}
       </p>
     </div>
   );

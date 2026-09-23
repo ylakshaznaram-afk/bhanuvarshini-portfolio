@@ -61,6 +61,11 @@ const InferenceCore = dynamic(() => import('./InferenceCore'), {
   loading: () => <div className="h-full w-full" />,
 });
 
+const AgentSynapseField = dynamic(() => import('./AgentSynapseField'), {
+  ssr: false,
+  loading: () => <div className="h-full w-full" />,
+});
+
 const ProjectVisual = dynamic(() => import('./ProjectVisual'), {
   ssr: false,
   loading: () => <div className="h-full w-full" />,
@@ -146,6 +151,14 @@ export function InferenceCoreScene(props: React.ComponentProps<typeof InferenceC
   return (
     <WebGLBoundary fallback={null}>
       <InferenceCore {...props} />
+    </WebGLBoundary>
+  );
+}
+
+export function AgentSynapseScene(props: React.ComponentProps<typeof AgentSynapseField>) {
+  return (
+    <WebGLBoundary fallback={null}>
+      <AgentSynapseField {...props} />
     </WebGLBoundary>
   );
 }

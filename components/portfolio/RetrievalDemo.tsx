@@ -6,6 +6,7 @@ import { RetrievalSpaceScene } from '@/components/three/Scene';
 import type { Hit, RetrievalMode } from '@/components/three/RetrievalSpace';
 import { cn } from '@/lib/utils';
 import { Reveal } from './motion-primitives';
+import { useSceneVariant } from './theme';
 
 /**
  * Search an embedding space by moving the cursor through it.
@@ -35,6 +36,7 @@ const MODES: Array<{ id: RetrievalMode; label: string; blurb: string }> = [
 ];
 
 export function RetrievalDemo() {
+  const variant = useSceneVariant();
   const [mode, setMode] = React.useState<RetrievalMode>('hybrid');
   const [hits, setHits] = React.useState<Hit[]>([]);
 
@@ -95,6 +97,7 @@ export function RetrievalDemo() {
               <RetrievalSpaceScene
                 mode={mode}
                 onHits={handleHits}
+                variant={variant}
                 className="absolute inset-0"
               />
               <p className="kicker absolute inset-x-0 bottom-4 text-center">
