@@ -130,6 +130,13 @@ export default function SpaceBackground({
         // Parked while the tab is hidden, and reduced motion gets a single
         // frame: the composition still renders, it simply does not animate.
         frameloop={reduced || !visible ? 'demand' : 'always'}
+        // The Canvas sets pointer-events back to auto on its own container,
+        // which overrides the pointer-events-none on the fixed layer around it.
+        // That layer paints above any section that is not itself positioned,
+        // so without this it swallowed every click and tap on those sections -
+        // Run both, the retrieval modes, the certificate links. The cursor
+        // tracking listens on window and never needed the canvas to be hit.
+        style={{ pointerEvents: 'none' }}
         onCreated={({ gl, scene }) => {
           gl.setClearColor(0x000000, 0);
           // Fog does the atmospheric falloff that sells distance, and costs
