@@ -6,6 +6,7 @@ import * as THREE from 'three';
 
 import { activeFormation } from '../formation';
 import { viewportPointer } from '../pointer';
+import { usePortraitFactor } from './quality';
 
 /**
  * The focal object: a shell lit only at its silhouette.
@@ -67,6 +68,7 @@ export function Core({
 }) {
   const groupRef = React.useRef<THREE.Group>(null);
   const innerRef = React.useRef<THREE.Mesh>(null);
+  const portrait = usePortraitFactor();
 
   const uniforms = React.useMemo(
     () => ({
@@ -120,7 +122,14 @@ export function Core({
     // travelling past the object rather than the object following the page.
     const depth = scroll.current;
     group.position.z = THREE.MathUtils.damp(group.position.z, -8 - depth * 22, 1.4, delta);
-    const scale = 1 - Math.min(0.45, depth * 0.5);
+
+    // Desktop: out to the right of the centred copy. On a phone that spot is
+    // past the edge of the frame, so it is drawn in and dropped into the space
+    // beneath the name, where the phone hero was otherwise empty.
+    group.position.x = 10.6 * portrait;
+    group.position.y = -2.4 - (1 - portrait) * 3.2;
+
+    const scale = (1 - Math.min(0.45, depth * 0.5)) * (0.7 + 0.3 * portrait);
     group.scale.setScalar(THREE.MathUtils.damp(group.scale.x, scale, 1.4, delta));
 
     // The section shape the rest of the page already tracks nudges the rim

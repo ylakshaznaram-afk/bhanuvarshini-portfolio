@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
 import {
@@ -234,6 +234,27 @@ function SynapseScene({
   );
 }
 
+/**
+ * Keeps all three nodes in frame. The camera distance was set for the wide
+ * desktop box; in a phone-width box the outer nodes (at x = ±2.8, plus their
+ * shells) fell outside the view and were cut in half at the edges. Only ever
+ * pulls back - the desktop framing is unchanged.
+ */
+function FitCamera() {
+  const { camera, size } = useThree();
+  React.useLayoutEffect(() => {
+    const perspective = camera as THREE.PerspectiveCamera;
+    if (!perspective.isPerspectiveCamera) return;
+    const aspect = size.width / Math.max(1, size.height);
+    const halfTan = Math.tan(THREE.MathUtils.degToRad(perspective.fov / 2));
+    // Half-width the frame must cover: outermost node plus its shell and label.
+    const needed = 4.1;
+    perspective.position.z = Math.max(7.2, needed / (halfTan * aspect));
+    perspective.updateProjectionMatrix();
+  }, [camera, size.width, size.height]);
+  return null;
+}
+
 export default function AgentSynapseField({
   className,
   variant = 'dark',
@@ -250,6 +271,7 @@ export default function AgentSynapseField({
         dpr={typeof window !== 'undefined' ? Math.min(2, window.devicePixelRatio) : 1}
         gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
       >
+        <FitCamera />
         <ambientLight intensity={0.4} />
         <SynapseScene
           variant={variant}

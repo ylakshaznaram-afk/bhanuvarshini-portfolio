@@ -5,6 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
 import { createRandom } from '@/lib/random';
+import { usePortraitFactor } from './quality';
 
 /**
  * Wireframe structures suspended at different depths.
@@ -40,6 +41,7 @@ function geometryFor(shape: Shape) {
 export function Fragments({ count, tint }: { count: number; tint: THREE.Color }) {
   const groupRef = React.useRef<THREE.Group>(null);
   const meshRefs = React.useRef<Array<THREE.Mesh | null>>([]);
+  const portrait = usePortraitFactor();
 
   const fragments = React.useMemo<Fragment[]>(() => {
     const random = createRandom(0x3ad57e19);
@@ -52,11 +54,15 @@ export function Fragments({ count, tint }: { count: number; tint: THREE.Color })
       return {
         shape: SHAPES[i % SHAPES.length],
         position: [
-          side * (11 + random() * 16),
+          // Drawn in on a narrow screen, so they stay in view beside the copy
+          // rather than off past the edges (see usePortraitFactor).
+          side * (11 + random() * 16) * portrait,
           (random() - 0.5) * 22,
           depth,
         ] as [number, number, number],
-        scale: 1.1 + random() * 2.9,
+        // A little smaller on a phone: the same shape takes a far larger share
+        // of a narrow frame's width.
+        scale: (1.1 + random() * 2.9) * (0.55 + 0.45 * portrait),
         spin: new THREE.Vector3(
           (random() - 0.5) * 0.08,
           (random() - 0.5) * 0.1,
@@ -66,7 +72,7 @@ export function Fragments({ count, tint }: { count: number; tint: THREE.Color })
         opacity: 0.1 + (1 - Math.min(1, Math.abs(depth) / 80)) * 0.16,
       };
     });
-  }, [count]);
+  }, [count, portrait]);
 
   useFrame((_state, delta) => {
     meshRefs.current.forEach((mesh, index) => {

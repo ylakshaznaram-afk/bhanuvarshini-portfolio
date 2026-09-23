@@ -30,10 +30,14 @@ export function Hero({ profile }: { profile: Profile }) {
     >
       {/* A veil to seat the type without hiding the environment. Symmetric now
           that the copy is centred: the old one washed left to right, which was
-          right for left-aligned text and wrong for this. */}
+          right for left-aligned text and wrong for this.
+          One veil at every width. Phones used to get a far heavier one - solid
+          paper at the bottom edge - which hid most of the background there and
+          cut anything crossing into the next section off in a hard line. The
+          radial scrim behind the name does the legibility work on its own. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,var(--paper)_4%,rgb(var(--paper-rgb)/0.74)_34%,rgb(var(--paper-rgb)/0.34)_64%,transparent_100%)] md:bg-[linear-gradient(to_top,rgb(var(--paper-rgb)/0.6)_0%,rgb(var(--paper-rgb)/0.2)_42%,transparent_78%)]"
+        className="pointer-events-none absolute inset-0 bg-[linear-gradient(to_top,rgb(var(--paper-rgb)/0.6)_0%,rgb(var(--paper-rgb)/0.2)_42%,transparent_78%)]"
       />
 
       {/*

@@ -96,18 +96,25 @@ export function AgentPipelineBridge() {
           </div>
         </Reveal>
 
-        {/* 3D Motion Field with Interactive Overlay */}
-        <div className="relative mt-6 h-[320px] sm:h-[380px] w-full overflow-hidden rounded-sm border border-[var(--rule-soft)] bg-[rgb(var(--paper-rgb)/0.35)] backdrop-blur-sm">
+        {/*
+          3D field with its controls. From sm up the pills and the card float
+          over the canvas. On a phone there is no room to float them - the card
+          alone covered most of the graph - so they stack instead: pills, then
+          the graph in a band of its own, then the card beneath it.
+        */}
+        <div className="relative mt-6 flex w-full flex-col overflow-hidden rounded-sm border border-[var(--rule-soft)] bg-[rgb(var(--paper-rgb)/0.35)] backdrop-blur-sm sm:block sm:h-[380px]">
           {/* 3D WebGL Canvas */}
-          <AgentSynapseScene
-            variant={sceneVariant}
-            activeNodeIndex={activeNode}
-            onSelectNode={setActiveNode}
-            className="absolute inset-0 h-full w-full pointer-events-auto"
-          />
+          <div className="relative order-2 h-[250px] sm:absolute sm:inset-0 sm:h-auto">
+            <AgentSynapseScene
+              variant={sceneVariant}
+              activeNodeIndex={activeNode}
+              onSelectNode={setActiveNode}
+              className="absolute inset-0 h-full w-full pointer-events-auto"
+            />
+          </div>
 
-          {/* Interactive Floating Node Selector Pill (Top-Left) */}
-          <div className="pointer-events-none absolute left-4 top-4 z-20 flex max-w-[90%] flex-wrap gap-2 sm:left-6 sm:top-6">
+          {/* Node selector pills */}
+          <div className="pointer-events-none relative z-20 order-1 flex flex-wrap gap-2 px-4 pt-4 sm:absolute sm:left-6 sm:top-6 sm:max-w-[90%] sm:p-0">
             {NODES.map((node, idx) => {
               const IconComp = node.icon;
               const isActive = activeNode === idx;
@@ -130,8 +137,8 @@ export function AgentPipelineBridge() {
             })}
           </div>
 
-          {/* Live Node Telemetry Card (Bottom-Right) */}
-          <div className="pointer-events-none absolute bottom-4 right-4 z-20 max-w-[22rem] sm:bottom-6 sm:right-6">
+          {/* Live node card: below the graph on a phone, bottom-right over it from sm up */}
+          <div className="pointer-events-none relative z-20 order-3 px-4 pb-4 sm:absolute sm:bottom-6 sm:right-6 sm:max-w-[22rem] sm:p-0">
             <AnimatePresence mode="wait">
               <motion.div
                 key={selected.id}
