@@ -47,6 +47,11 @@ export const projectSchema = z.object({
   repo: optionalUrl,
   featured: z.boolean(),
   order: z.number().int().min(0).optional(),
+  context: trimmed(120).optional(),
+  role: trimmed(600).optional(),
+  problem: trimmed(900).optional(),
+  approach: trimmed(1400).optional(),
+  impact: trimmed(900).optional(),
 });
 
 export const skillSchema = z.object({
@@ -127,6 +132,7 @@ export const settingsSchema = z.object({
     .max(30)
     .regex(/^[a-z0-9][a-z0-9-]*[a-z0-9]$/, 'Use lowercase letters, numbers and dashes'),
   published: z.boolean(),
+  layout: z.enum(['classic', 'exploded']).optional(),
 });
 
 export const passwordChangeSchema = z

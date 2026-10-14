@@ -6,6 +6,7 @@ import type {
   Project,
   SkillCategory,
   Stat,
+  PortfolioLayout,
   PortfolioTheme,
 } from '../types';
 
@@ -16,6 +17,7 @@ import type {
 export interface ClientContent {
   username: string;
   theme: PortfolioTheme;
+  layout: PortfolioLayout;
   profile: Profile;
   stats: Stat[];
   experiences: Experience[];

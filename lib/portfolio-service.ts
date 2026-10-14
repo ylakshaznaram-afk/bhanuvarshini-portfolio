@@ -1,7 +1,7 @@
 import 'server-only';
 
 import { mutateDb } from './db';
-import type { CollectionName, Portfolio, Profile } from './types';
+import type { CollectionName, Portfolio, PortfolioLayout, Profile } from './types';
 import { createId, nextOrder } from './utils';
 
 export class NotFoundError extends Error {
@@ -125,7 +125,7 @@ export async function reorderItems(
 
 export async function updateSettings(
   userId: string,
-  input: { username: string; published: boolean },
+  input: { username: string; published: boolean; layout?: PortfolioLayout },
 ): Promise<Portfolio> {
   return mutateDb((db) => {
     const portfolio = portfolioFor(db, userId);
@@ -139,6 +139,7 @@ export async function updateSettings(
     const previous = portfolio.username;
     portfolio.username = input.username;
     portfolio.published = input.published;
+    if (input.layout) portfolio.layout = input.layout;
 
     const user = db.users.find((entry) => entry.id === userId);
     if (user) user.username = input.username;

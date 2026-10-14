@@ -471,6 +471,7 @@ const certifications: Certification[] = [
 export const bhanuVarshini: ClientContent = {
   username: 'bhanuvarshini',
   theme: 'editorial',
+  layout: 'exploded',
   profile,
   stats,
   experiences,
