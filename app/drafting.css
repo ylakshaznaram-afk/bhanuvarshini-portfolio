@@ -237,9 +237,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html:has(.drafting) {
-    scroll-behavior: auto;
-  }
   .drafting,
   .drafting * {
     transition-duration: 0.01ms !important;
@@ -338,4 +335,24 @@
 }
 .drafting .d-svg-balloon.is-active text {
   fill: rgb(var(--d-film));
+}
+
+/* ---------- deferred rendering ---------- */
+
+/* In-page links jump rather than glide on this design. Sections below the
+   fold render only as they come into view, and a smooth scroll passing them
+   fixes its destination before they have their real height - so it stopped
+   short or overshot. An instant jump never renders what it skips, so it lands
+   exactly, and the browser's own hash, focus and back-button handling stay. */
+html:has(.drafting) {
+  scroll-behavior: auto;
+}
+
+/* Sections below the fold skip layout and paint until they come near the
+   viewport. Measured on the full page, laying everything out before first
+   paint cost twice the original design's time. `auto` remembers each
+   section's real height once it has rendered, so scrolling back never jumps. */
+.drafting .d-defer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--d-defer-height, 1400px);
 }

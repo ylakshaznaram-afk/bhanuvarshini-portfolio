@@ -1,6 +1,7 @@
 import { PortfolioThemeProvider } from '@/components/portfolio/theme';
 import { DrawingRuntime } from '@/components/drawing/runtime';
 import type { Portfolio } from '@/lib/types';
+import { AnchorAlign } from './AnchorAlign';
 import { CapabilitySchedule } from './CapabilitySchedule';
 import { Contact } from './Contact';
 import { Credentials } from './Credentials';
@@ -67,6 +68,7 @@ export function DraftingView({
           <Contact profile={profile} username={username} resumeHref={resumeHref} />
         </main>
         <SheetFooter profile={profile} isAuthenticated={isAuthenticated} />
+        <AnchorAlign />
       </DrawingRuntime>
     </PortfolioThemeProvider>
   );

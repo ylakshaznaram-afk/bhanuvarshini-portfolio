@@ -12,16 +12,21 @@ import type { PortfolioLayout } from '@/lib/types';
 import './globals.css';
 import './drafting.css';
 
+// Not preloaded: the exploded design never uses these two, and preloading
+// them on its routes competed with the page's own font and stylesheet on slow
+// connections. The admin and the classic design still get them on first use.
 const sans = Inter({
   subsets: ['latin'],
   variable: '--font-sans',
   display: 'swap',
+  preload: false,
 });
 
 const mono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   display: 'swap',
+  preload: false,
 });
 
 export async function generateMetadata(): Promise<Metadata> {

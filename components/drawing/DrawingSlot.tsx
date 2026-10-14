@@ -46,24 +46,38 @@ export function DrawingSlot({
 }) {
   const runtime = useDrawingRuntime();
   const slotRef = React.useRef<HTMLDivElement>(null);
-  const pointer = React.useRef<PointerState>({ x: 0, y: 0, inside: false, seq: 0 });
+  const pointer = React.useRef<PointerState>({ x: 0, y: 0, inside: false, seq: 0, clicks: 0 });
   const [drawn, setDrawn] = React.useState(false);
-  const hovered = React.useRef<number | null>(null);
+  const [near, setNear] = React.useState(false);
 
-  const live = runtime.live;
+  // Each view's scene is built the first time its slot comes within a screen
+  // of the viewport, so the canvas's start-up work is spread across the
+  // scroll instead of paid for every drawing at once. Once built it stays.
+  React.useEffect(() => {
+    const node = slotRef.current;
+    if (!node || near) return undefined;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setNear(true);
+      },
+      { rootMargin: '100% 0px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [near]);
+
+  const live = runtime.live && near;
   // If the canvas goes away, the poster has to come back.
   const posterVisible = !(live && drawn);
 
   const handleHover = React.useCallback(
-    (n: number | null) => {
-      hovered.current = n;
-      onActiveChange(n);
-    },
+    (n: number | null) => onActiveChange(n),
     [onActiveChange],
   );
   const handleFirstFrame = React.useCallback(() => setDrawn(true), []);
+  const handlePick = React.useCallback((n: number) => onSelect?.(n), [onSelect]);
 
-  const track = (event: React.PointerEvent<HTMLDivElement>, inside: boolean) => {
+  const track = (event: React.PointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>, inside: boolean) => {
     if (!live) return;
     const rect = event.currentTarget.getBoundingClientRect();
     pointer.current.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
@@ -84,8 +98,11 @@ export function DrawingSlot({
       onPointerLeave={(event) => track(event, false)}
       onClick={
         live && onSelect
-          ? () => {
-              if (hovered.current !== null) onSelect(hovered.current);
+          ? (event) => {
+              // Resolved by the scene after it hit-tests this position, which
+              // also covers taps that never sent a pointer move.
+              pointer.current.clicks += 1;
+              track(event, true);
             }
           : undefined
       }
@@ -112,6 +129,7 @@ export function DrawingSlot({
           slotRef={slotRef}
           pointer={pointer}
           onHover={handleHover}
+          onPick={onSelect ? handlePick : undefined}
           onFirstFrame={handleFirstFrame}
         />
       ) : null}

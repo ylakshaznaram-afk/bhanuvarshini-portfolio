@@ -17,11 +17,14 @@ export const displayFont = Instrument_Sans({
   display: 'swap',
 });
 
+// Not preloaded: it sets small labels, which can swap in a moment later. The
+// name - the largest paint on the page - is set in the display face, which is.
 export const techFont = Martian_Mono({
   subsets: ['latin'],
   axes: ['wdth'],
   variable: '--font-tech',
   display: 'swap',
+  preload: false,
 });
 
 export const draftingFontVariables = `${displayFont.variable} ${techFont.variable}`;

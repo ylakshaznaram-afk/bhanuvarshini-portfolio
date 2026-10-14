@@ -56,7 +56,12 @@ export function CapabilitySchedule({
   const evidenced = rows.filter((row) => row.usage.projects.length + row.usage.experiences.length > 0).length;
 
   return (
-    <section id="capabilities" aria-labelledby="capabilities-heading" className="border-t border-d-ink/60">
+    <section
+      id="capabilities"
+      aria-labelledby="capabilities-heading"
+      className="d-defer border-t border-d-ink/60"
+      style={{ '--d-defer-height': '2600px' } as React.CSSProperties}
+    >
       <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-8 sm:py-28 lg:px-12">
         <p className="d-label">Capability schedule</p>
         <h2 id="capabilities-heading" className="d-display mt-4 text-[clamp(2.6rem,6vw,5rem)]">

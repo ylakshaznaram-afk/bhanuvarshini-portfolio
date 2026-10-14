@@ -94,7 +94,8 @@ export function CaseStudy({
       data-sheet={n}
       tabIndex={-1}
       aria-labelledby={`${id}-title`}
-      className="border-b border-d-ink/60 outline-none last:border-b-0"
+      className="d-defer border-b border-d-ink/60 outline-none last:border-b-0"
+      style={{ '--d-defer-height': '2200px' } as React.CSSProperties}
     >
       {/* Phones read heading, drawing, body; from lg the drawing takes the
           right-hand columns beside both and stays pinned while the body scrolls. */}

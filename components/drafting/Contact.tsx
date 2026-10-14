@@ -93,7 +93,12 @@ export function Contact({
     ) : null;
 
   return (
-    <section id="contact" aria-labelledby="contact-heading" className="border-t border-d-ink/60 bg-d-film-2/50">
+    <section
+      id="contact"
+      aria-labelledby="contact-heading"
+      className="d-defer border-t border-d-ink/60 bg-d-film-2/50"
+      style={{ '--d-defer-height': '1100px' } as React.CSSProperties}
+    >
       <div className="mx-auto grid max-w-[1440px] gap-14 px-4 py-16 sm:px-8 sm:py-28 lg:grid-cols-12 lg:px-12">
         <div className="min-w-0 lg:col-span-5">
           <p className="d-label">Contact</p>

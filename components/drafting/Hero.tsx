@@ -7,6 +7,7 @@ import { DrawingSlot } from '@/components/drawing/DrawingSlot';
 import { finishAssembly, layerEntries, layerMapSpec, LAYER_NAMES } from '@/components/drawing/specs';
 import type { Experience, Profile, Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
+import { alignTo } from './AnchorAlign';
 import { sheetId } from './sheet-id';
 
 /**
@@ -35,11 +36,16 @@ export function Hero({
   const linkedinLabel = profile.linkedin.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 
   const open = (n: number) => {
-    const target = document.getElementById(sheetId(n));
+    const id = sheetId(n);
+    const target = document.getElementById(id);
     if (!target) return;
     target.scrollIntoView({ block: 'start' });
+    // Sheets render as they arrive and can shift the page under the jump;
+    // hold the target in place while they settle.
+    alignTo(id);
     // Move focus with the view, so keyboard users continue from the sheet.
     target.focus({ preventScroll: true });
+    window.history.replaceState(null, '', `#${id}`);
   };
 
   const titleBlock = [

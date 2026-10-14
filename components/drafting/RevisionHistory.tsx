@@ -116,7 +116,12 @@ export function RevisionHistory({
   const range = `${experience.startDate} – ${experience.current ? 'Present' : experience.endDate || 'Present'}`;
 
   return (
-    <section id="experience" aria-labelledby="experience-heading" className="border-t border-d-ink/60">
+    <section
+      id="experience"
+      aria-labelledby="experience-heading"
+      className="d-defer border-t border-d-ink/60"
+      style={{ '--d-defer-height': '1500px' } as React.CSSProperties}
+    >
       <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-8 sm:py-28 lg:px-12">
         <p className="d-label">Revision history</p>
         <h2 id="experience-heading" className="d-display mt-4 text-[clamp(2.6rem,6vw,5rem)]">

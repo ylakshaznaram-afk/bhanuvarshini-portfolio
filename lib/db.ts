@@ -10,7 +10,11 @@ import { DEFAULT_USERNAME, createBlankPortfolio, createSeedPortfolio } from './s
 import type { ContactMessage, DatabaseShape, Portfolio, User } from './types';
 import { createId } from './utils';
 
-const DATA_DIR = path.join(process.cwd(), '.data');
+// PORTFOLIO_DATA_DIR moves the JSON store, so the end-to-end tests can run
+// against a throwaway copy instead of the one you develop with.
+const DATA_DIR = process.env.PORTFOLIO_DATA_DIR
+  ? path.resolve(process.env.PORTFOLIO_DATA_DIR)
+  : path.join(process.cwd(), '.data');
 const DB_FILE = path.join(DATA_DIR, 'portfolio-db.json');
 const DB_VERSION = 1;
 

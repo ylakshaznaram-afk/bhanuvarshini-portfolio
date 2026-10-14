@@ -33,6 +33,12 @@ export interface PointerState {
   inside: boolean;
   /** Bumped by the slot on every pointer change; the scene hit-tests when it moves. */
   seq: number;
+  /**
+   * Bumped on every click. A tap fires its click before the scene has drawn a
+   * frame for it, so the slot cannot know what was tapped; the scene resolves
+   * the click after its own hit-test instead.
+   */
+  clicks: number;
 }
 
 /** scroll: explodes as the drawing enters view. intro: parts drop in once. */
@@ -50,6 +56,8 @@ export interface AssemblyViewProps {
   slotRef: React.RefObject<HTMLDivElement | null>;
   pointer: React.RefObject<PointerState>;
   onHover: (n: number | null) => void;
+  /** A click or tap landed on a numbered part. */
+  onPick?: (n: number) => void;
   onFirstFrame: () => void;
 }
 
@@ -162,6 +170,7 @@ function Scene({
   slotRef,
   pointer,
   onHover,
+  onPick,
   onFirstFrame,
 }: AssemblyViewProps) {
   const palette = PRINTS[print];
@@ -274,7 +283,9 @@ function Scene({
 
   const motion = React.useRef({
     t: mode === 'scroll' && !reduced ? 0 : 1,
-    introClock: mode === 'intro' && !reduced ? 0 : Infinity,
+    // Seconds into the intro; -1 until its first frame, Infinity once done.
+    introClock: mode === 'intro' && !reduced ? -1 : Infinity,
+    introStart: 0,
     tiltX: 0,
     tiltY: 0,
     lifts: new Map<string, number>(),
@@ -282,6 +293,7 @@ function Scene({
     raised: new Map<string, number>(),
     hover: null as number | null,
     seenSeq: 0,
+    seenClicks: 0,
     first: true,
   });
 
@@ -301,7 +313,9 @@ function Scene({
     const onScreen = rect.bottom > 0 && rect.top < viewport;
     if (!onScreen && !m.first) return;
 
-    const dt = Math.min(rawDelta, 1 / 30);
+    // Capped so the first frame after a long idle does not snap, but loose
+    // enough that a slow device still converges in a few frames.
+    const dt = Math.min(rawDelta, 0.1);
     let animating = false;
 
     // Explosion follows the drawing's position in the viewport.
@@ -316,7 +330,11 @@ function Scene({
     else m.t = target;
 
     if (m.introClock !== Infinity) {
-      m.introClock += dt;
+      // Wall-clock time, not summed frame steps: frame steps are capped to
+      // keep motion smooth, which on a slow device would stretch the intro.
+      const now = performance.now();
+      if (m.introClock < 0) m.introStart = now;
+      m.introClock = (now - m.introStart) / 1000;
       const total = INTRO_EACH + INTRO_STAGGER * assembly.callouts.length;
       if (m.introClock >= total) m.introClock = Infinity;
       else animating = true;
@@ -423,6 +441,11 @@ function Scene({
         m.hover = hit;
         onHover(hit);
       }
+    }
+
+    if (p && p.clicks !== m.seenClicks) {
+      m.seenClicks = p.clicks;
+      if (m.hover !== null) onPick?.(m.hover);
     }
 
     if (m.first) {

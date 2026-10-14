@@ -23,7 +23,12 @@ export function Credentials({
   if (certifications.length === 0 && education.length === 0) return null;
 
   return (
-    <section id="credentials" aria-labelledby="credentials-heading" className="border-t border-d-ink/60">
+    <section
+      id="credentials"
+      aria-labelledby="credentials-heading"
+      className="d-defer border-t border-d-ink/60"
+      style={{ '--d-defer-height': '1100px' } as React.CSSProperties}
+    >
       <div className="mx-auto max-w-[1440px] px-4 py-16 sm:px-8 sm:py-28 lg:px-12">
         <p className="d-label">Register</p>
         <h2 id="credentials-heading" className="d-display mt-4 text-[clamp(2.6rem,6vw,5rem)]">
