@@ -4,6 +4,9 @@ out
 .env
 .env.local
 .data
+.data-e2e
+test-results
+playwright-report
 *.tsbuildinfo
 next-env.d.ts
 .DS_Store

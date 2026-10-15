@@ -15,15 +15,23 @@ import {
   type PasswordChangeInput,
   type SettingsInput,
 } from '@/lib/validation';
-import { Field, ToggleField } from './fields';
+import type { PortfolioLayout } from '@/lib/types';
+import { Field, SelectField, ToggleField } from './fields';
+
+const LAYOUT_OPTIONS: Array<{ value: PortfolioLayout; label: string }> = [
+  { value: 'exploded', label: 'Exploded View - engineering-drawing design' },
+  { value: 'classic', label: 'Classic - the original design' },
+];
 
 export function SettingsPanel({
   username,
   published,
+  layout,
   email,
 }: {
   username: string;
   published: boolean;
+  layout: PortfolioLayout;
   email: string;
 }) {
   const router = useRouter();
@@ -33,7 +41,7 @@ export function SettingsPanel({
 
   const settingsForm = useForm<SettingsInput>({
     resolver: zodResolver(settingsSchema),
-    defaultValues: { username, published },
+    defaultValues: { username, published, layout },
   });
 
   const passwordForm = useForm<PasswordChangeInput>({
@@ -117,6 +125,25 @@ export function SettingsPanel({
               Copy
             </Button>
           </div>
+
+          <Controller
+            control={settingsForm.control}
+            name="layout"
+            render={({ field }) => (
+              <Field
+                label="Page design"
+                htmlFor="layout"
+                hint="Switches the public page between designs. Your content is the same in both."
+              >
+                <SelectField
+                  id="layout"
+                  value={field.value ?? layout}
+                  onChange={(next) => field.onChange(next as PortfolioLayout)}
+                  options={LAYOUT_OPTIONS}
+                />
+              </Field>
+            )}
+          />
 
           <Controller
             control={settingsForm.control}

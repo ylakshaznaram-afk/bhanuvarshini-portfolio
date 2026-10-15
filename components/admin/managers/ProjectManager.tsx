@@ -20,6 +20,11 @@ const EMPTY: ProjectInput = {
   link: '',
   repo: '',
   featured: false,
+  context: '',
+  role: '',
+  problem: '',
+  approach: '',
+  impact: '',
 };
 
 export function ProjectManager({ items }: { items: Project[] }) {
@@ -39,6 +44,11 @@ export function ProjectManager({ items }: { items: Project[] }) {
         link: item.link,
         repo: item.repo,
         featured: item.featured,
+        context: item.context ?? '',
+        role: item.role ?? '',
+        problem: item.problem ?? '',
+        approach: item.approach ?? '',
+        impact: item.impact ?? '',
       })}
       renderItem={(item) => (
         <>
@@ -118,6 +128,42 @@ export function ProjectManager({ items }: { items: Project[] }) {
                 <Input id="repo" placeholder="https://github.com/..." {...register('repo')} />
               </Field>
             </div>
+
+            <fieldset className="space-y-4 rounded-xl border border-white/10 p-4">
+              <legend className="px-1 text-[13px] font-semibold text-slate-200">
+                Case study
+              </legend>
+              <p className="text-[12px] text-slate-500">
+                Optional. Each part appears on the case study only once it is filled in, so
+                leave anything you cannot state accurately empty.
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field
+                  label="Where it was built"
+                  htmlFor="context"
+                  hint="An employer name links this project to that role."
+                  error={errors.context?.message}
+                >
+                  <Input id="context" placeholder="NVIDIA" {...register('context')} />
+                </Field>
+                <Field label="Your role" htmlFor="role" error={errors.role?.message}>
+                  <Input
+                    id="role"
+                    placeholder="Designed the retrieval layer and owned evaluation"
+                    {...register('role')}
+                  />
+                </Field>
+              </div>
+              <Field label="The problem" htmlFor="problem" error={errors.problem?.message}>
+                <Textarea id="problem" rows={3} {...register('problem')} />
+              </Field>
+              <Field label="Approach" htmlFor="approach" error={errors.approach?.message}>
+                <Textarea id="approach" rows={4} {...register('approach')} />
+              </Field>
+              <Field label="Why it mattered" htmlFor="impact" error={errors.impact?.message}>
+                <Textarea id="impact" rows={3} {...register('impact')} />
+              </Field>
+            </fieldset>
 
             <Controller
               control={control}

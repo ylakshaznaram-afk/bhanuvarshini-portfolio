@@ -1,5 +1,6 @@
+import { DraftingView } from '@/components/drafting/DraftingView';
+import { resolveLayout } from '@/lib/layout';
 import type { Portfolio } from '@/lib/types';
-import { cn } from '@/lib/utils';
 import { AgentOrchestrator } from './AgentOrchestrator';
 import { AgentPipelineBridge } from './AgentPipelineBridge';
 import { ClosingStatement } from './ClosingStatement';
@@ -35,6 +36,12 @@ export function PortfolioView({
   // Records seeded before themes existed have no value, so default to the
   // original light palette rather than rendering them unstyled.
   const theme = portfolio.theme ?? 'editorial';
+
+  // The redesign is chosen per portfolio, so one client's new design never
+  // reaches another client's site. Everything below is the original design.
+  if (resolveLayout(portfolio) === 'exploded') {
+    return <DraftingView portfolio={portfolio} isAuthenticated={isAuthenticated} />;
+  }
 
   return (
     <PortfolioThemeProvider theme={theme}>

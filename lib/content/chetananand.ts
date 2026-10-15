@@ -252,6 +252,8 @@ const certifications: Certification[] = [
 export const chetanAnand: ClientContent = {
   username: 'chetananand',
   theme: 'nebula',
+  // His site keeps the original design until he chooses otherwise.
+  layout: 'classic',
   profile,
   stats,
   experiences,

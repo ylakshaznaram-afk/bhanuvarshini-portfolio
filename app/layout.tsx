@@ -4,20 +4,29 @@ import { Inter, JetBrains_Mono } from 'next/font/google';
 import { Toaster } from '@/components/ui/toaster';
 import { getDefaultPortfolio } from '@/lib/db';
 import { getSeedContent } from '@/lib/content';
+import { resolveLayout } from '@/lib/layout';
+import { themeColorFor } from '@/lib/theme-colors';
 import { getSiteUrl } from '@/lib/site-url';
+import type { PortfolioLayout } from '@/lib/types';
 
 import './globals.css';
+import './drafting.css';
 
+// Not preloaded: the exploded design never uses these two, and preloading
+// them on its routes competed with the page's own font and stylesheet on slow
+// connections. The admin and the classic design still get them on first use.
 const sans = Inter({
   subsets: ['latin'],
   variable: '--font-sans',
   display: 'swap',
+  preload: false,
 });
 
 const mono = JetBrains_Mono({
   subsets: ['latin'],
   variable: '--font-mono',
   display: 'swap',
+  preload: false,
 });
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -81,21 +90,29 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export async function generateViewport(): Promise<Viewport> {
   let dark = false;
+  let layout: PortfolioLayout = 'classic';
   try {
     const portfolio = await getDefaultPortfolio();
     // Same rule as PortfolioView: a record with no theme renders day, so the
     // bar must too. Only a missing record falls through to the seed.
-    dark = portfolio ? portfolio.theme === 'nebula' : getSeedContent().theme === 'nebula';
+    if (portfolio) {
+      dark = portfolio.theme === 'nebula';
+      layout = resolveLayout(portfolio);
+    } else {
+      dark = getSeedContent().theme === 'nebula';
+      layout = getSeedContent().layout;
+    }
   } catch {
     try {
       dark = getSeedContent().theme === 'nebula';
+      layout = getSeedContent().layout;
     } catch {
       // An unset or unknown profile falls back to the original light portfolio.
     }
   }
 
   return {
-    themeColor: dark ? '#04060a' : '#f2f1ec',
+    themeColor: themeColorFor(layout, dark ? 'nebula' : 'editorial'),
     width: 'device-width',
     initialScale: 1,
     colorScheme: dark ? 'dark' : 'light',

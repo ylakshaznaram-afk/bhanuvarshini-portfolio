@@ -68,6 +68,20 @@ export interface Project {
   repo: string;
   featured: boolean;
   order: number;
+  // Case-study detail, all optional and empty until the owner writes it in the
+  // dashboard. The exploded layout shows each part only when it is filled, so
+  // nothing is ever written on her behalf.
+
+  /** Where it was built. Matching an experience's company links the two. */
+  context?: string;
+  /** Her role, and the part she owned. */
+  role?: string;
+  /** The problem it solved. */
+  problem?: string;
+  /** How it was approached, in her words. */
+  approach?: string;
+  /** Why it mattered. */
+  impact?: string;
 }
 
 export interface Skill {
@@ -122,9 +136,18 @@ export interface ContactMessage {
  *  existed, which is why every read defaults to 'editorial'. */
 export type PortfolioTheme = 'editorial' | 'nebula';
 
+/**
+ * Which page design a portfolio renders with. `classic` is the original set of
+ * sections; `exploded` is the engineering-drawing redesign. Kept per portfolio
+ * so one client's redesign never changes another client's site. Absent on
+ * older records, which `resolveLayout` settles from the seed profile.
+ */
+export type PortfolioLayout = 'classic' | 'exploded';
+
 export interface Portfolio {
   username: string;
   theme?: PortfolioTheme;
+  layout?: PortfolioLayout;
   userId: string;
   published: boolean;
   profile: Profile;

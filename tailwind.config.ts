@@ -49,6 +49,14 @@ const config: Config = {
           DEFAULT: 'hsl(var(--card))',
           foreground: 'hsl(var(--card-foreground))',
         },
+        // The exploded design's palette; see app/drafting.css.
+        d: {
+          film: 'rgb(var(--d-film) / <alpha-value>)',
+          'film-2': 'rgb(var(--d-film-2) / <alpha-value>)',
+          ink: 'rgb(var(--d-ink) / <alpha-value>)',
+          'ink-2': 'rgb(var(--d-ink-2) / <alpha-value>)',
+          signal: 'rgb(var(--d-signal) / <alpha-value>)',
+        },
         neural: {
           cyan: '#22d3ee',
           violet: '#8b5cf6',
@@ -65,6 +73,8 @@ const config: Config = {
       fontFamily: {
         sans: ['var(--font-sans)', 'ui-sans-serif', 'system-ui', 'sans-serif'],
         mono: ['var(--font-mono)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        display: ['var(--font-display)', 'Helvetica Neue', 'Arial', 'sans-serif'],
+        tech: ['var(--font-tech)', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       keyframes: {
         'accordion-down': {

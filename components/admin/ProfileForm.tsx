@@ -91,7 +91,7 @@ export function ProfileForm({ profile }: { profile: Profile }) {
               <Field
                 label="Hero taglines"
                 htmlFor="heroTaglines"
-                hint="One per line — these cycle through the typing effect."
+                hint="One per line — the first few are shown under your title."
               >
                 <BulletInput
                   id="heroTaglines"

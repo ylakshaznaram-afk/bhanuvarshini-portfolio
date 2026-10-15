@@ -3,7 +3,8 @@
 import * as React from 'react';
 
 import { cn } from '@/lib/utils';
-import type { PortfolioTheme } from '@/lib/types';
+import { themeColorFor } from '@/lib/theme-colors';
+import type { PortfolioLayout, PortfolioTheme } from '@/lib/types';
 
 /**
  * Which palette the portfolio is wearing, and the control to change it.
@@ -82,10 +83,16 @@ function writeStored(next: PortfolioTheme) {
 
 export function PortfolioThemeProvider({
   theme: published,
+  layout = 'classic',
+  className,
   children,
 }: {
   /** The theme the portfolio is published with; a visitor's choice wins. */
   theme: PortfolioTheme;
+  /** Which design wraps the page. Each scopes its own stylesheet by class. */
+  layout?: PortfolioLayout;
+  /** Extra classes for the wrapper, such as the font variables a design loads. */
+  className?: string;
   children: React.ReactNode;
 }) {
   const stored = React.useSyncExternalStore(subscribe, readStored, readServer);
@@ -101,15 +108,23 @@ export function PortfolioThemeProvider({
   // so it has to be told separately or it keeps the colour the server sent.
   React.useEffect(() => {
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', theme === 'nebula' ? '#04060a' : '#f2f1ec');
+    if (meta) meta.setAttribute('content', themeColorFor(layout, theme));
     document.documentElement.style.colorScheme = theme === 'nebula' ? 'dark' : 'light';
-  }, [theme]);
+  }, [layout, theme]);
 
   const value = React.useMemo(() => ({ theme, setTheme, toggle }), [theme, setTheme, toggle]);
 
   return (
     <ThemeContext.Provider value={value}>
-      <div className={cn('folio min-h-screen', theme === 'nebula' && 'nebula')}>
+      <div
+        className={cn(
+          layout === 'exploded'
+            ? // Night is printed as a cyanotype, day as a whiteprint.
+              cn('drafting min-h-screen', theme === 'nebula' ? 'cyanotype' : 'whiteprint')
+            : cn('folio min-h-screen', theme === 'nebula' && 'nebula'),
+          className,
+        )}
+      >
         {children}
       </div>
     </ThemeContext.Provider>

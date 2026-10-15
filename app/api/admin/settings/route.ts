@@ -25,7 +25,11 @@ export async function PUT(request: Request) {
     revalidatePath('/');
     revalidatePath(`/portfolio/${portfolio.username}`);
 
-    return json({ username: portfolio.username, published: portfolio.published });
+    return json({
+      username: portfolio.username,
+      published: portfolio.published,
+      layout: portfolio.layout,
+    });
   } catch (error) {
     return handleRouteError(error);
   }

@@ -1,0 +1,358 @@
+/*
+ * The exploded-view design: a portfolio drawn as a set of engineering sheets.
+ *
+ * Everything is scoped under `.drafting`, which only the exploded layout's
+ * wrapper carries, so none of it can reach the classic design or the admin.
+ * Day is printed as a whiteprint (navy ink on drafting film), night as a
+ * cyanotype (white line on Prussian blue). Colours are RGB channels so
+ * Tailwind's opacity modifiers work on them: `border-d-ink/20`.
+ *
+ * Measured contrast, text on its ground:
+ *   whiteprint  ink 13.2:1  ink-2 6.5:1  signal 5.0:1   (on film-2: 12.1, 6.0, 4.6)
+ *   cyanotype   ink 12.9:1  ink-2 7.2:1  signal 6.9:1   (on film-2: 11.2, 6.3, 6.0)
+ */
+
+.drafting {
+  --d-film: 241 242 238; /* #F1F2EE drafting film */
+  --d-film-2: 231 233 227; /* #E7E9E3 a sheet laid over it */
+  --d-ink: 19 40 69; /* #132845 navy ink */
+  --d-ink-2: 74 87 110; /* #4A576E pencil */
+  --d-signal: 185 61 11; /* #B93D0B the part under discussion */
+  --d-header-h: 64px;
+
+  color-scheme: light;
+  background-color: rgb(var(--d-film));
+  color: rgb(var(--d-ink));
+  font-family: var(--font-display), 'Helvetica Neue', Arial, sans-serif;
+  font-size: 17px;
+  line-height: 1.6;
+  font-feature-settings: 'kern' 1;
+  -webkit-font-smoothing: antialiased;
+  transition:
+    background-color 0.45s ease,
+    color 0.45s ease;
+}
+
+.drafting.cyanotype {
+  --d-film: 15 42 74; /* #0F2A4A Prussian blue */
+  --d-film-2: 20 52 89; /* #143459 */
+  --d-ink: 238 242 247; /* #EEF2F7 white line */
+  --d-ink-2: 168 184 205; /* #A8B8CD */
+  --d-signal: 255 154 82; /* #FF9A52 */
+
+  color-scheme: dark;
+}
+
+.drafting ::selection {
+  background: rgb(var(--d-signal) / 0.24);
+  color: rgb(var(--d-ink));
+}
+
+/* Headings balance their lines; long names never strand one word. */
+.drafting h1,
+.drafting h2,
+.drafting h3 {
+  text-wrap: balance;
+}
+
+.drafting p {
+  text-wrap: pretty;
+}
+
+/* ---------- lettering ---------- */
+
+/* Drawing lettering: the mono face, small capitals, opened up. */
+.drafting .d-label {
+  font-family: var(--font-tech), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-stretch: 87.5%;
+  font-weight: 450;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: rgb(var(--d-ink-2));
+}
+
+.drafting .d-tech {
+  font-family: var(--font-tech), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-stretch: 87.5%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Condensed display, for labels that need to fit a narrow column. */
+.drafting .d-cond {
+  font-stretch: 78%;
+}
+
+.drafting .d-display {
+  font-weight: 620;
+  letter-spacing: -0.035em;
+  line-height: 0.92;
+}
+
+/* ---------- controls ---------- */
+
+.drafting .d-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 46px;
+  padding: 0 1.15rem;
+  border: 1.5px solid rgb(var(--d-ink));
+  background: rgb(var(--d-ink));
+  color: rgb(var(--d-film));
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.005em;
+  line-height: 1;
+  white-space: nowrap;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+.drafting .d-btn:hover {
+  background: rgb(var(--d-signal));
+  border-color: rgb(var(--d-signal));
+  color: rgb(var(--d-film));
+}
+
+.drafting .d-btn.is-outline {
+  background: transparent;
+  color: rgb(var(--d-ink));
+}
+
+.drafting .d-btn.is-outline:hover {
+  background: transparent;
+  border-color: rgb(var(--d-signal));
+  color: rgb(var(--d-signal));
+}
+
+.drafting .d-btn:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+
+.drafting .d-link {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
+  text-decoration-color: rgb(var(--d-ink) / 0.35);
+  transition:
+    color 0.2s ease,
+    text-decoration-color 0.2s ease;
+}
+
+.drafting .d-link:hover {
+  color: rgb(var(--d-signal));
+  text-decoration-color: currentColor;
+}
+
+/* One focus treatment everywhere: a signal-coloured outline that clears the edge. */
+.drafting :focus-visible {
+  outline: 2px solid rgb(var(--d-signal));
+  outline-offset: 3px;
+}
+
+/* ---------- surfaces ---------- */
+
+/* Drafting film's printed grid: minor every 24px, major every 120px. Used only
+   behind drawings, never behind running text. */
+.drafting .d-grid-paper {
+  background-image:
+    linear-gradient(to right, rgb(var(--d-ink) / 0.075) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--d-ink) / 0.075) 1px, transparent 1px),
+    linear-gradient(to right, rgb(var(--d-ink) / 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--d-ink) / 0.035) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+  background-position: -1px -1px;
+}
+
+/* Registration ticks in the corners of a drawing area. The element sets its
+   own positioning (relative or sticky): a position here would out-rank a
+   utility class such as lg:sticky. */
+.drafting .d-ticks::before,
+.drafting .d-ticks::after {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+  border-color: rgb(var(--d-ink) / 0.55);
+  border-style: solid;
+}
+
+.drafting .d-ticks::before {
+  top: -1px;
+  left: -1px;
+  border-width: 1.5px 0 0 1.5px;
+}
+
+.drafting .d-ticks::after {
+  right: -1px;
+  bottom: -1px;
+  border-width: 0 1.5px 1.5px 0;
+}
+
+/* ---------- form fields: ruled lines, like a title block ---------- */
+
+.drafting .d-field {
+  display: block;
+  width: 100%;
+  min-height: 46px;
+  padding: 0.55rem 0 0.6rem;
+  border: 0;
+  border-bottom: 1.5px solid rgb(var(--d-ink) / 0.45);
+  border-radius: 0;
+  background: transparent;
+  color: rgb(var(--d-ink));
+  font: inherit;
+  font-size: 16px;
+  transition: border-color 0.2s ease;
+}
+
+.drafting .d-field:focus {
+  outline: none;
+  border-bottom-color: rgb(var(--d-signal));
+}
+
+.drafting .d-field:focus-visible {
+  outline: none;
+  box-shadow: 0 1.5px 0 0 rgb(var(--d-signal));
+}
+
+.drafting .d-field[aria-invalid='true'] {
+  border-bottom-color: rgb(var(--d-signal));
+}
+
+/* Anchored sections land below the fixed header. */
+.drafting [id] {
+  scroll-margin-top: calc(var(--d-header-h) + 16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drafting,
+  .drafting * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* ---------- SVG drawings (the poster renderer) ---------- */
+
+/* Faces are shaded by orientation, not lit: ink mixed into the ground. These
+   shares match FACE_INK in components/drawing/palette.ts. */
+.drafting .d-svg polygon {
+  stroke: rgb(var(--d-ink));
+  stroke-width: 1.1;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+  transition:
+    fill 0.25s ease,
+    stroke 0.25s ease;
+}
+.drafting .d-svg .f-top {
+  fill: color-mix(in srgb, rgb(var(--d-ink)) 3.5%, rgb(var(--d-film)));
+}
+.drafting .d-svg .f-front {
+  fill: color-mix(in srgb, rgb(var(--d-ink)) 8.5%, rgb(var(--d-film)));
+}
+.drafting .d-svg .f-side {
+  fill: color-mix(in srgb, rgb(var(--d-ink)) 14%, rgb(var(--d-film)));
+}
+
+.drafting .d-svg .is-active polygon {
+  stroke: rgb(var(--d-signal));
+  stroke-width: 1.6;
+}
+.drafting .d-svg .is-active .f-top {
+  fill: color-mix(in srgb, rgb(var(--d-signal)) 10%, rgb(var(--d-film)));
+}
+.drafting .d-svg .is-active .f-front {
+  fill: color-mix(in srgb, rgb(var(--d-signal)) 20%, rgb(var(--d-film)));
+}
+.drafting .d-svg .is-active .f-side {
+  fill: color-mix(in srgb, rgb(var(--d-signal)) 30%, rgb(var(--d-film)));
+}
+
+.drafting .d-svg .is-dim polygon {
+  stroke: color-mix(in srgb, rgb(var(--d-ink)) 45%, rgb(var(--d-film)));
+}
+.drafting .d-svg .is-dim .f-top {
+  fill: color-mix(in srgb, rgb(var(--d-ink)) 2%, rgb(var(--d-film)));
+}
+.drafting .d-svg .is-dim .f-front {
+  fill: color-mix(in srgb, rgb(var(--d-ink)) 4.5%, rgb(var(--d-film)));
+}
+.drafting .d-svg .is-dim .f-side {
+  fill: color-mix(in srgb, rgb(var(--d-ink)) 7.5%, rgb(var(--d-film)));
+}
+
+.drafting .d-svg .d-svg-link {
+  stroke: rgb(var(--d-ink-2));
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.drafting .d-svg-balloon polyline {
+  fill: none;
+  stroke: rgb(var(--d-ink) / 0.75);
+  stroke-width: 0.9;
+  vector-effect: non-scaling-stroke;
+}
+.drafting .d-svg-balloon .dot {
+  fill: rgb(var(--d-ink));
+  stroke: none;
+}
+.drafting .d-svg-balloon circle:not(.dot) {
+  fill: rgb(var(--d-film));
+  stroke: rgb(var(--d-ink));
+  stroke-width: 1.1;
+  vector-effect: non-scaling-stroke;
+}
+.drafting .d-svg-balloon text {
+  fill: rgb(var(--d-ink));
+  font-family: var(--font-tech), ui-monospace, monospace;
+  font-size: 7.5px;
+  font-weight: 500;
+  font-stretch: 87.5%;
+}
+.drafting .d-svg-balloon.is-active polyline {
+  stroke: rgb(var(--d-signal));
+}
+.drafting .d-svg-balloon.is-active .dot {
+  fill: rgb(var(--d-signal));
+}
+.drafting .d-svg-balloon.is-active circle:not(.dot) {
+  fill: rgb(var(--d-signal));
+  stroke: rgb(var(--d-signal));
+}
+.drafting .d-svg-balloon.is-active text {
+  fill: rgb(var(--d-film));
+}
+
+/* ---------- deferred rendering ---------- */
+
+/* In-page links jump rather than glide on this design. Sections below the
+   fold render only as they come into view, and a smooth scroll passing them
+   fixes its destination before they have their real height - so it stopped
+   short or overshot. An instant jump never renders what it skips, so it lands
+   exactly, and the browser's own hash, focus and back-button handling stay. */
+html:has(.drafting) {
+  scroll-behavior: auto;
+}
+
+/* Sections below the fold skip layout and paint until they come near the
+   viewport. Measured on the full page, laying everything out before first
+   paint cost twice the original design's time. `auto` remembers each
+   section's real height once it has rendered, so scrolling back never jumps. */
+.drafting .d-defer {
+  content-visibility: auto;
+  contain-intrinsic-size: auto var(--d-defer-height, 1400px);
+}
