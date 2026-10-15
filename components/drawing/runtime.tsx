@@ -18,7 +18,7 @@ import type { Print } from './palette';
  */
 
 interface RuntimeState {
-  /** The canvas is mounted and has produced its renderer. */
+  /** The canvas is mounted, has produced its renderer, and has its context. */
   live: boolean;
   print: Print;
   reduced: boolean;
@@ -132,6 +132,7 @@ export function DrawingRuntime({
   );
 
   const handleReady = React.useCallback(() => setLive(true), []);
+  const handleLost = React.useCallback(() => setLive(false), []);
   const handleFail = React.useCallback(() => {
     setLive(false);
     setMount(null);
@@ -142,7 +143,7 @@ export function DrawingRuntime({
       {children}
       {mount ? (
         <CanvasBoundary onFail={handleFail}>
-          <DrawingCanvas maxDpr={mount.dpr} onReady={handleReady} />
+          <DrawingCanvas maxDpr={mount.dpr} onReady={handleReady} onLost={handleLost} />
         </CanvasBoundary>
       ) : null}
     </RuntimeContext.Provider>

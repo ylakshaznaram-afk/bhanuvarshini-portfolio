@@ -23,6 +23,13 @@ test('leads with her name, title and the three actions', async ({ page }) => {
   await expect(hero.getByRole('link', { name: 'Download CV' })).toHaveAttribute('href', /\/api\/resume/);
   await expect(hero.getByRole('link', { name: 'Contact', exact: true })).toHaveAttribute('href', '#contact');
 
+  // Her taglines, as specialisms, and a caption that does not claim the
+  // projects were ever one system.
+  const specialisms = hero.getByRole('list', { name: 'Specialisms' }).getByRole('listitem');
+  await expect(specialisms).toHaveCount(4);
+  await expect(specialisms.first()).toHaveText('Agentic AI & Multi-Agent Systems');
+  await expect(hero).toContainText('Where each project sits in an LLM stack');
+
   expect(errors()).toEqual([]);
 });
 
@@ -106,6 +113,20 @@ test('contact form validates, then delivers to the inbox', async ({ page }) => {
   ]);
   expect(response.status()).toBe(201);
   await expect(contact.getByText('Message received')).toBeVisible();
+  // The confirmation is announced and takes focus, so nobody is left on a
+  // control that no longer exists.
+  await expect(contact.getByRole('status')).toHaveText('Your message has been sent.');
+  await expect(contact.getByText('Message received').locator('..')).toBeFocused();
+  await contact.getByRole('button', { name: 'Write another' }).click();
+  await expect(contact.getByLabel('Name', { exact: true })).toBeFocused();
+});
+
+test('a stray % in the address does not break the page', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/#100%');
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await page.waitForTimeout(500);
+  expect(errors()).toEqual([]);
 });
 
 test('contact details are real links', async ({ page }) => {
@@ -176,6 +197,40 @@ test('clicking or tapping a layer in the hero drawing opens its sheet', async ({
   if (isPhone(testInfo.project.name)) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
   await expect(page.locator('#sheet-05')).toBeInViewport({ timeout: 5000 });
+  // A tap leaves nothing highlighted behind it.
+  if (isPhone(testInfo.project.name)) {
+    await expect(page.locator('#top ol a.text-d-signal')).toHaveCount(0);
+  }
+});
+
+test('pointing at a numbered balloon in the hero drawing highlights its layer', async ({ page }, testInfo) => {
+  test.skip(isPhone(testInfo.project.name), 'Hover needs a mouse.');
+  await page.goto('/');
+  const slot = page.locator('#top [role="img"]').first();
+  await expect(slot.locator('svg.d-svg')).toHaveClass(/opacity-0/, { timeout: 15_000 });
+  await page.waitForTimeout(2000);
+  await slot.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  const box = await slot.locator('svg.d-svg g.d-svg-balloon[data-n="5"] circle:not(.dot)').first().boundingBox();
+  expect(box).not.toBeNull();
+  await page.mouse.move(box!.x + box!.width / 2, box!.y + box!.height / 2);
+  await expect(page.locator('#top ol a[href="#sheet-05"]')).toHaveClass(/text-d-signal/);
+});
+
+test('a lost WebGL context brings the drawings back as posters', async ({ page }) => {
+  await page.goto('/');
+  const poster = page.locator('#top [role="img"] svg.d-svg').first();
+  await expect(poster).toHaveClass(/opacity-0/, { timeout: 15_000 });
+  await page.evaluate(() => {
+    // The drawings' canvas is the fixed one; asking any other canvas for a
+    // WebGL context would create a new one instead.
+    const canvas = document.querySelector<HTMLCanvasElement>('div[style*="position: fixed"] canvas');
+    const lose = canvas!.getContext('webgl2')!.getExtension('WEBGL_lose_context')!;
+    (window as unknown as { __lose: WEBGL_lose_context }).__lose = lose;
+    lose.loseContext();
+  });
+  await expect(poster).toHaveClass(/opacity-100/);
+  await page.evaluate(() => (window as unknown as { __lose: WEBGL_lose_context }).__lose.restoreContext());
+  await expect(poster).toHaveClass(/opacity-0/, { timeout: 15_000 });
 });
 
 test('a sheet walks through its parts in the order data moves', async ({ page }) => {
@@ -195,7 +250,7 @@ test('a sheet walks through its parts in the order data moves', async ({ page })
 
 test('the retrieval demo answers to the keyboard and to mode changes', async ({ page }) => {
   await page.goto('/');
-  const demo = page.locator('section[aria-labelledby="retrieval-heading"]');
+  const demo = page.getByRole('region', { name: 'One query, three ways to retrieve' });
   await demo.scrollIntoViewIfNeeded();
   const matches = demo.locator('ol li');
   await expect(matches).toHaveCount(6);
@@ -211,16 +266,27 @@ test('the retrieval demo answers to the keyboard and to mode changes', async ({ 
   await demo.getByRole('button', { name: 'Sparse · BM25' }).click();
   await expect(demo.getByRole('button', { name: 'Sparse · BM25' })).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => matches.allInnerTexts()).not.toEqual(hybrid);
+
+  // BM25 depends on the query too: moving it changes the sparse matches.
+  const sparse = await matches.allInnerTexts();
+  await field.focus();
+  for (let i = 0; i < 4; i += 1) await page.keyboard.press('Shift+ArrowLeft');
+  await expect.poll(() => matches.allInnerTexts()).not.toEqual(sparse);
 });
 
 test('the inference race runs both lanes to completion', async ({ page }) => {
   await page.goto('/');
-  const race = page.locator('section[aria-labelledby="race-heading"]');
+  const race = page.getByRole('region', { name: 'Same prompt, two serving paths' });
   await race.scrollIntoViewIfNeeded();
   await race.getByRole('button', { name: '8×' }).click();
   await race.getByRole('button', { name: 'Run both' }).click();
   await expect(race.getByText(/^28 of 28 tokens/)).toHaveCount(2, { timeout: 15_000 });
   await expect(race.getByRole('button', { name: 'Run both' })).toBeEnabled();
+
+  // Results always describe the level that ran: a new level clears them.
+  await race.getByRole('button', { name: '64×' }).click();
+  await expect(race.getByText(/^0 of 28 tokens/)).toHaveCount(2);
+  await expect(race.locator('[aria-live="polite"]')).toHaveText('');
 });
 
 test('experience is a set of tabs operable with the arrow keys', async ({ page }) => {
@@ -229,6 +295,8 @@ test('experience is a set of tabs operable with the arrow keys', async ({ page }
   await section.scrollIntoViewIfNeeded();
   const current = section.getByRole('tab', { selected: true });
   await expect(current).toContainText('Perplexity');
+  // Revisions are lettered oldest first.
+  await expect(current).toContainText('Rev C');
 
   await current.focus();
   await page.keyboard.press('ArrowRight');
@@ -249,6 +317,10 @@ test('the capability schedule filters by domain and marks only evidenced skills'
   // FAISS is in the RAG project's stack, so its row is marked for sheet 02.
   const faiss = section.locator('tr', { has: page.locator('th', { hasText: /^FAISS$/ }) });
   await expect(faiss.locator('td').nth(1)).toContainText('Yes');
+  // "vector databases" in the RAG project's record marks Vector Search.
+  const vector = section.locator('tr', { has: page.locator('th', { hasText: /^Vector Search$/ }) });
+  await expect(vector.locator('td').nth(1)).toContainText('Yes');
+  await expect(section).toContainText('A blank row means no project or role description names that skill.');
 });
 
 test('the phone menu opens, closes with Escape and returns focus', async ({ page }, testInfo) => {
@@ -259,8 +331,11 @@ test('the phone menu opens, closes with Escape and returns focus', async ({ page
   const menu = page.locator('#sheet-menu');
   await expect(menu).toBeVisible();
   await expect(menu.getByRole('link', { name: /Work/ })).toBeFocused();
+  // The page under the open menu cannot take focus.
+  await expect(page.locator('#drafting-main')).toHaveAttribute('inert', '');
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
+  await expect(page.locator('#drafting-main')).not.toHaveAttribute('inert');
   await expect(page.getByRole('button', { name: 'Open menu' })).toBeFocused();
 });
 

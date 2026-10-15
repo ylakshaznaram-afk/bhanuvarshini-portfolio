@@ -39,6 +39,11 @@ export interface PointerState {
    * the click after its own hit-test instead.
    */
   clicks: number;
+  /**
+   * The last press came from a finger or pen. Nothing is left hovering once
+   * it lifts, so the scene lets go of the pointer after resolving its click.
+   */
+  touch: boolean;
 }
 
 /** scroll: explodes as the drawing enters view. intro: parts drop in once. */
@@ -134,12 +139,48 @@ function balloonTexture(label: string, fill: string, stroke: string, text: strin
 }
 
 /**
- * drei's Line, as far as this file uses it. Its points are rewritten every
- * frame from the explosion, so the props only seed the geometry.
+ * drei's Line, as far as this file uses it. Its points are rewritten from the
+ * explosion, so the props only seed the geometry.
  */
 interface LineLike {
-  geometry: { setPositions: (values: number[]) => void };
-  computeLineDistances: () => void;
+  geometry: THREE.BufferGeometry;
+}
+
+/**
+ * Moves a line to new points by writing into the buffers it already has, so
+ * a frame allocates nothing, and uploads them only if a point moved. The
+ * number of points is fixed by the placeholder the line was made with.
+ */
+function placeLine(line: LineLike, points: Vec3[], dashed = false) {
+  const { geometry } = line;
+  const segments = (geometry.attributes.instanceStart as THREE.InterleavedBufferAttribute).data;
+  const count = Math.min(points.length - 1, segments.count);
+  let moved = false;
+  for (let i = 0; i < count; i += 1) {
+    for (let k = 0; k < 6; k += 1) {
+      const value = Math.fround(k < 3 ? points[i][k] : points[i + 1][k - 3]);
+      if (segments.array[i * 6 + k] !== value) {
+        segments.array[i * 6 + k] = value;
+        moved = true;
+      }
+    }
+  }
+  if (!moved) return;
+  segments.needsUpdate = true;
+  geometry.computeBoundingBox();
+  geometry.computeBoundingSphere();
+  if (dashed) {
+    const distances = (geometry.attributes.instanceDistanceStart as THREE.InterleavedBufferAttribute).data;
+    let total = 0;
+    for (let i = 0; i < count; i += 1) {
+      const [ax, ay, az] = points[i];
+      const [bx, by, bz] = points[i + 1];
+      distances.array[i * 2] = total;
+      total += Math.hypot(bx - ax, by - ay, bz - az);
+      distances.array[i * 2 + 1] = total;
+    }
+    distances.needsUpdate = true;
+  }
 }
 
 const PLACEHOLDER_2: Vec3[] = [
@@ -294,6 +335,8 @@ function Scene({
     hover: null as number | null,
     seenSeq: 0,
     seenClicks: 0,
+    /** Pointer change a tap was resolved at; nothing is under the finger until the next. */
+    letGo: -1,
     first: true,
   });
 
@@ -303,6 +346,7 @@ function Scene({
   const quatA = React.useMemo(() => new THREE.Quaternion(), []);
   const quatB = React.useMemo(() => new THREE.Quaternion(), []);
   const yAxis = React.useMemo(() => new THREE.Vector3(0, 1, 0), []);
+  const balloonAt = React.useMemo(() => new THREE.Vector3(), []);
 
   useFrame((state, rawDelta) => {
     const m = motion.current;
@@ -312,11 +356,19 @@ function Scene({
     const viewport = window.innerHeight;
     const onScreen = rect.bottom > 0 && rect.top < viewport;
     if (!onScreen && !m.first) return;
+    let animating = false;
+
+    // drei's View gives this view the slot's size from when it mounted, and
+    // does not always follow a resize or a rotation. Keep it in step, or the
+    // lines draw at the wrong width.
+    if (rect.width > 0 && rect.height > 0 && (rect.width !== state.size.width || rect.height !== state.size.height)) {
+      set({ size: { ...state.size, width: rect.width, height: rect.height } });
+      animating = true;
+    }
 
     // Capped so the first frame after a long idle does not snap, but loose
     // enough that a slow device still converges in a few frames.
     const dt = Math.min(rawDelta, 0.1);
-    let animating = false;
 
     // Explosion follows the drawing's position in the viewport.
     let target = 1;
@@ -325,7 +377,9 @@ function Scene({
       const progress = Math.min(1, Math.max(0, (viewport - centre) / (viewport * 0.42)));
       target = progress * progress * (3 - 2 * progress);
     }
-    m.t = damp(m.t, target, 7, dt);
+    // The first frame starts where the drawing should be, so the poster
+    // hands over without the picture moving.
+    m.t = m.first ? target : damp(m.t, target, 7, dt);
     if (Math.abs(m.t - target) > 0.001) animating = true;
     else m.t = target;
 
@@ -342,8 +396,9 @@ function Scene({
 
     // Tilt toward the pointer, a few degrees at most.
     const p = pointer.current;
-    const tiltXTarget = p && p.inside && !reduced ? p.x * 0.085 : 0;
-    const tiltYTarget = p && p.inside && !reduced ? -p.y * 0.05 : 0;
+    const inside = Boolean(p && p.inside && p.seq !== m.letGo);
+    const tiltXTarget = inside && !reduced ? p.x * 0.085 : 0;
+    const tiltYTarget = inside && !reduced ? -p.y * 0.05 : 0;
     m.tiltX = damp(m.tiltX, tiltXTarget, 6, dt);
     m.tiltY = damp(m.tiltY, tiltYTarget, 6, dt);
     if (Math.abs(m.tiltX - tiltXTarget) > 0.0005 || Math.abs(m.tiltY - tiltYTarget) > 0.0005) {
@@ -397,7 +452,7 @@ function Scene({
       const edge = balloon.side === 'right' ? bx - assembly.radius : bx + assembly.radius;
       const kink = balloon.side === 'right' ? edge - 4 : edge + 4;
       const world = (sx: number, sy: number): Vec3 => unproject(sx, sy, anchor[1]);
-      entry.line?.geometry.setPositions([...anchor, ...world(kink, balloonY), ...world(edge, balloonY)]);
+      if (entry.line) placeLine(entry.line, [anchor, world(kink, balloonY), world(edge, balloonY)]);
       if (entry.sprite) {
         const [wx, wy, wz] = world(bx, balloonY);
         entry.sprite.position.set(wx, wy, wz);
@@ -413,39 +468,68 @@ function Scene({
       const b = partTop(to, m.t);
       a[1] += m.raised.get(from.id) ?? 0;
       b[1] += m.raised.get(to.id) ?? 0;
-      line.geometry.setPositions([...a, ...b]);
-      line.computeLineDistances();
+      placeLine(line, [a, b], true);
     }
 
-    // Hit-test the pointer against the parts that carry a callout.
+    // Hit-test the pointer against the balloons and the numbered parts.
     if (p && p.seq !== m.seenSeq) {
       m.seenSeq = p.seq;
       let hit: number | null = null;
       const camera = cameraRef.current;
-      if (p.inside && camera) {
+      if (inside && camera) {
         tilt?.updateMatrixWorld(true);
-        ndc.set(p.x, p.y);
-        raycaster.setFromCamera(ndc, camera);
-        const targets: THREE.Object3D[] = [];
-        meshes.current.forEach((mesh) => targets.push(mesh));
-        const hits = raycaster.intersectObjects(targets, false);
-        for (const entry of hits) {
-          const value = (entry.object.userData as { n?: number }).n;
-          if (typeof value === 'number') {
-            hit = value;
+        camera.updateMatrixWorld();
+        // Balloons are drawn over the parts, so they answer first, as they do
+        // on the poster. The frustum is fitted without distortion, so one
+        // camera unit is the same on both axes.
+        const reach = assembly.radius * CAMERA_SCALE;
+        const halfWidth = (camera.right - camera.left) / 2;
+        const halfHeight = (camera.top - camera.bottom) / 2;
+        for (const balloon of assembly.balloons) {
+          const sprite = leaders.current.get(balloon.partId)?.sprite;
+          if (!sprite) continue;
+          sprite.getWorldPosition(balloonAt).project(camera);
+          const dx = (p.x - balloonAt.x) * halfWidth;
+          const dy = (p.y - balloonAt.y) * halfHeight;
+          if (dx * dx + dy * dy <= reach * reach) {
+            hit = balloon.n;
             break;
+          }
+        }
+        if (hit === null) {
+          ndc.set(p.x, p.y);
+          raycaster.setFromCamera(ndc, camera);
+          const targets: THREE.Object3D[] = [];
+          meshes.current.forEach((mesh) => targets.push(mesh));
+          const hits = raycaster.intersectObjects(targets, false);
+          for (const entry of hits) {
+            const value = (entry.object.userData as { n?: number }).n;
+            if (typeof value === 'number') {
+              hit = value;
+              break;
+            }
           }
         }
       }
       if (hit !== m.hover) {
+        // Leaving is only seen on the next frame, by when the legend may have
+        // set a hover of its own. Only clear the one this scene set.
+        if (hit !== null || active === m.hover) onHover(hit);
         m.hover = hit;
-        onHover(hit);
       }
     }
 
     if (p && p.clicks !== m.seenClicks) {
       m.seenClicks = p.clicks;
       if (m.hover !== null) onPick?.(m.hover);
+      // A finger leaves nothing hovering once it lifts.
+      if (p.touch) {
+        m.letGo = p.seq;
+        if (m.hover !== null) {
+          m.hover = null;
+          onHover(null);
+        }
+      }
     }
 
     if (m.first) {
@@ -500,6 +584,9 @@ function Scene({
                 dashed
                 dashSize={3}
                 gapSize={3}
+                // Over the parts and under the leaders, as the poster paints them.
+                depthTest={false}
+                renderOrder={5}
               />
             ))}
 

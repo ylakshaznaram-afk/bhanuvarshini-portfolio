@@ -1,7 +1,13 @@
 import { ImageResponse } from 'next/og';
 
 import { add, project } from '@/components/drawing/iso';
-import { finishAssembly, layerEntries, layerMapSpec, paintOrder } from '@/components/drawing/specs';
+import {
+  finishAssembly,
+  layerEntries,
+  layerMapSpec,
+  paintOrder,
+  type LayerEntry,
+} from '@/components/drawing/specs';
 import { getSeedContent } from '@/lib/content';
 import { getDefaultPortfolio } from '@/lib/db';
 import { resolveLayout } from '@/lib/layout';
@@ -16,7 +22,11 @@ import type { PortfolioLayout, Project } from '@/lib/types';
  * guarded because this route is prerendered during the build, when the database
  * is not guaranteed to be reachable - an unguarded read here would fail the
  * whole deployment.
+ *
+ * The card is regenerated at most an hour after a change, so a layout switch
+ * or a project added in the dashboard reaches it without a redeploy.
  */
+export const revalidate = 3600;
 export const alt = 'Bhanu Varshini — AI/ML Engineer';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
@@ -112,8 +122,8 @@ function mix(ink: string, ground: string, amount: number): string {
 }
 
 /** The hero's layer stack, drawn with the same projection as the site. */
-function LayerStack({ projects }: { projects: Project[] }) {
-  const assembly = finishAssembly(layerMapSpec(layerEntries(projects)));
+function LayerStack({ entries }: { entries: LayerEntry[] }) {
+  const assembly = finishAssembly(layerMapSpec(entries));
   const { frame } = assembly;
   const height = 540;
   const width = Math.round((height * frame.width) / frame.height);
@@ -168,6 +178,9 @@ function ExplodedCard({
   availability: string;
   projects: Project[];
 }) {
+  // Only projects with a drawing appear in the stack, as in the hero.
+  const entries = layerEntries(projects);
+  const count = `${projects.length} ${projects.length === 1 ? 'system' : 'systems'}`;
   return (
     <div
       style={{
@@ -208,11 +221,13 @@ function ExplodedCard({
         <div style={{ display: 'flex', marginTop: 30, fontSize: 28, fontWeight: 600, textTransform: 'uppercase' }}>
           {title}
         </div>
-        <div style={{ display: 'flex', marginTop: 18, fontSize: 21, color: PENCIL }}>
-          {`${projects.length} systems, drawn as exploded views`}
-        </div>
+        {projects.length ? (
+          <div style={{ display: 'flex', marginTop: 18, fontSize: 21, color: PENCIL }}>
+            {entries.length === projects.length ? `${count}, drawn as exploded views` : `${count}, one sheet each`}
+          </div>
+        ) : null}
       </div>
-      {projects.length ? <LayerStack projects={projects} /> : null}
+      {entries.length ? <LayerStack entries={entries} /> : null}
     </div>
   );
 }

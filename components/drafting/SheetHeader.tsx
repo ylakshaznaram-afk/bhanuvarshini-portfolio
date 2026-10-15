@@ -10,9 +10,10 @@ import { PrintToggle } from './PrintToggle';
 /**
  * The header: name on the left, sections and the CV on the right.
  *
- * On phones the sections move into a sheet that opens below the bar. It traps
- * nothing it does not need to - Escape closes it and focus returns to the
- * button that opened it - and the page behind does not scroll while it is open.
+ * On phones the sections move into a sheet that opens below the bar. Escape
+ * closes it and focus returns to the button that opened it. While it is open
+ * the page behind neither scrolls nor takes focus, so Tab never lands on
+ * something hidden under the sheet.
  */
 export function SheetHeader({
   name,
@@ -49,6 +50,8 @@ export function SheetHeader({
     firstLinkRef.current?.focus();
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const behind = document.querySelectorAll('#drafting-main, #drafting-main ~ footer');
+    behind.forEach((node) => node.setAttribute('inert', ''));
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpen(false);
@@ -62,6 +65,7 @@ export function SheetHeader({
     window.addEventListener('resize', onResize);
     return () => {
       document.body.style.overflow = previous;
+      behind.forEach((node) => node.removeAttribute('inert'));
       window.removeEventListener('keydown', onKey);
       window.removeEventListener('resize', onResize);
     };

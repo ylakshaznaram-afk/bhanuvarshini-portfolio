@@ -12,10 +12,10 @@ import { sheetId } from './sheet-id';
 
 /**
  * The first screen: who she is, how to reach her, and the one drawing that
- * says what she does - her projects as the layers of a production LLM system.
+ * says what she does - her projects, each placed where it sits in an LLM stack.
  *
- * The drawing says "layers she has built", never "a platform she built": the
- * projects come from different roles, and nothing claims they were connected.
+ * Each layer is a separate project. The drawing never presents them as one
+ * system she built, and nothing claims they were connected.
  */
 export function Hero({
   profile,
@@ -33,6 +33,7 @@ export function Hero({
   const [active, setActive] = React.useState<number | null>(null);
 
   const current = experiences.find((experience) => experience.current) ?? experiences[0];
+  const taglines = profile.heroTaglines.slice(0, 4);
   const linkedinLabel = profile.linkedin.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 
   const open = (n: number) => {
@@ -98,6 +99,18 @@ export function Hero({
             {profile.title}
           </p>
 
+          {/* Her specialisms, as she lists them in the dashboard. */}
+          {taglines.length ? (
+            <ul aria-label="Specialisms" className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5">
+              {taglines.map((tagline, index) => (
+                <li key={`${tagline}-${index}`} className="d-label flex items-center gap-2.5 !text-d-ink">
+                  <span aria-hidden className="h-1.5 w-1.5 shrink-0 bg-d-ink" />
+                  {tagline}
+                </li>
+              ))}
+            </ul>
+          ) : null}
+
           <p className="mt-5 max-w-[46ch] text-[18px] leading-[1.55] text-d-ink sm:text-[19px]">
             {profile.summary}
           </p>
@@ -141,12 +154,12 @@ export function Hero({
                 onSelect={open}
                 mode="intro"
                 lift
-                label={`Exploded drawing of ${entries.length} stacked layers of a production LLM system, from ${LAYER_NAMES[entries[0].kind].toLowerCase()} at the bottom to ${LAYER_NAMES[entries[entries.length - 1].kind].toLowerCase()} at the top. Each layer is numbered with the sheet that covers it.`}
+                label={`Exploded drawing of where each of ${entries.length} projects sits in an LLM stack, from ${LAYER_NAMES[entries[0].kind].toLowerCase()} at the bottom to ${LAYER_NAMES[entries[entries.length - 1].kind].toLowerCase()} at the top. Each layer is a separate project, not part of one system, and is numbered with the sheet that covers it.`}
                 className="mx-auto max-h-[min(68vh,640px)]"
                 style={{ maxWidth: `calc(min(68vh, 640px) * ${assembly.frame.width / assembly.frame.height})` }}
               />
               <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-d-ink/20 pt-3">
-                <span className="d-label">Fig. 0 · The layers of a production LLM system</span>
+                <span className="d-label">Fig. 0 · Where each project sits in an LLM stack</span>
                 <span className="d-label">Select a layer to open its sheet</span>
               </figcaption>
             </figure>

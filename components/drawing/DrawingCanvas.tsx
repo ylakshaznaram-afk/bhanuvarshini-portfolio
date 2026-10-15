@@ -38,18 +38,48 @@ function Invalidator() {
   return null;
 }
 
+/**
+ * A lost context draws nothing, so the posters come back until the browser
+ * restores it, and the views then go live again.
+ */
+function ContextLoss({ onLost, onRestored }: { onLost: () => void; onRestored: () => void }) {
+  const gl = useThree((state) => state.gl);
+  const invalidate = useThree((state) => state.invalidate);
+
+  React.useEffect(() => {
+    const canvas = gl.domElement;
+    const restored = () => {
+      onRestored();
+      invalidate();
+    };
+    canvas.addEventListener('webglcontextlost', onLost);
+    canvas.addEventListener('webglcontextrestored', restored);
+    return () => {
+      canvas.removeEventListener('webglcontextlost', onLost);
+      canvas.removeEventListener('webglcontextrestored', restored);
+    };
+  }, [gl, invalidate, onLost, onRestored]);
+
+  return null;
+}
+
 export default function DrawingCanvas({
   maxDpr,
   onReady,
+  onLost,
 }: {
   maxDpr: number;
   onReady: () => void;
+  onLost: () => void;
 }) {
   return (
     <Canvas
       aria-hidden
       frameloop="demand"
       dpr={[1, maxDpr]}
+      // No tone mapping: lines and balloons have to come out in the palette's
+      // own colours, as the faces' shader already does.
+      flat
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       // Fixed over the page but under the header. Pointer events stay off: the
       // slots handle the pointer themselves and hit-test their own scene, so
@@ -61,6 +91,7 @@ export default function DrawingCanvas({
       }}
     >
       <Invalidator />
+      <ContextLoss onLost={onLost} onRestored={onReady} />
       <View.Port />
     </Canvas>
   );

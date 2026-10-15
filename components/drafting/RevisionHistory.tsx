@@ -16,8 +16,9 @@ import { sheetId } from './sheet-id';
 const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
 /**
- * "Jul 2025", "July 2025" or "2025" as a month count. Parsed by hand: Safari's
- * Date.parse rejects "Jul 2025", which would quietly drop the axis there.
+ * "Jul 2025", "July 2025", "2025-07", "07/2025" or "2025" as a month count.
+ * Parsed by hand: Safari's Date.parse rejects "Jul 2025", which would quietly
+ * drop the axis there.
  */
 function toMonth(value: string): number | null {
   const text = value.trim().toLowerCase();
@@ -26,14 +27,15 @@ function toMonth(value: string): number | null {
     const month = MONTHS.indexOf(named[1]);
     if (month >= 0) return Number(named[2]) * 12 + month;
   }
+  const numeric = (year: string, month: string) =>
+    Number(month) >= 1 && Number(month) <= 12 ? Number(year) * 12 + Number(month) - 1 : null;
+  const iso = text.match(/^(\d{4})-(\d{1,2})$/);
+  if (iso) return numeric(iso[1], iso[2]);
+  const slashed = text.match(/^(\d{1,2})\/(\d{4})$/);
+  if (slashed) return numeric(slashed[2], slashed[1]);
   const year = text.match(/^(\d{4})$/);
   if (year) return Number(year[1]) * 12;
   return null;
-}
-
-function nowMonth(): number {
-  const now = new Date();
-  return now.getFullYear() * 12 + now.getMonth();
 }
 
 function duration(months: number): string {
@@ -53,22 +55,29 @@ interface Revision {
 export function RevisionHistory({
   experiences,
   projects,
+  currentMonth,
 }: {
   experiences: Experience[];
   projects: Project[];
+  /** The month "Present" runs to, from the server's clock so hydration agrees. */
+  currentMonth: number;
 }) {
   const revisions = React.useMemo<Revision[]>(() => {
-    const today = nowMonth();
     const dated = experiences.map((experience) => ({
       experience,
       start: toMonth(experience.startDate),
-      end: experience.current ? today : experience.endDate ? toMonth(experience.endDate) : today,
+      end: experience.current || !experience.endDate ? currentMonth : toMonth(experience.endDate),
     }));
-    // Lettered oldest first, the way revisions accumulate.
-    const chronological = [...dated].sort((a, b) => (a.start ?? 0) - (b.start ?? 0));
+    // Lettered oldest first, the way revisions accumulate. A role whose start
+    // cannot be read goes last, keeping the order the CMS gives it.
+    const chronological = [...dated].sort((a, b) =>
+      a.start === null || b.start === null
+        ? Number(a.start === null) - Number(b.start === null)
+        : a.start - b.start,
+    );
     const letters = new Map(chronological.map((entry, index) => [entry.experience.id, String.fromCharCode(65 + index)]));
     return dated.map((entry) => ({ ...entry, letter: letters.get(entry.experience.id) ?? '' }));
-  }, [experiences]);
+  }, [experiences, currentMonth]);
 
   const [selectedId, setSelectedId] = React.useState(
     () => (experiences.find((experience) => experience.current) ?? experiences[0])?.id ?? '',

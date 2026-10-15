@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils';
  * What it shows is the shape of the problem rather than a result: as
  * concurrency rises, an engine that queues falls further behind one that
  * batches. The milliseconds come from a simple model and are labelled as such;
- * her reported results for this work are the ones listed on the sheet above.
+ * the reported results for the project are the ones listed on its sheet.
  */
 
 interface Engine {
@@ -43,6 +43,7 @@ function latencyFor(engine: Engine, concurrency: number): number {
 }
 
 export function InferenceRace() {
+  const headingId = React.useId();
   const [concurrency, setConcurrency] = React.useState(24);
   const [running, setRunning] = React.useState(false);
   const [emitted, setEmitted] = React.useState<Record<Engine['id'], number>>({
@@ -77,6 +78,16 @@ export function InferenceRace() {
     timers.current.push(window.setTimeout(() => setRunning(false), slowest + 60));
   };
 
+  // Lanes only ever show the level they ran at, so choosing another level
+  // stops any run and clears them rather than relabelling old results.
+  const choose = (level: number) => {
+    if (level === concurrency) return;
+    clearTimers();
+    setRunning(false);
+    setEmitted({ baseline: 0, optimised: 0 });
+    setConcurrency(level);
+  };
+
   const baseline = latencyFor(ENGINES[0], concurrency);
   const optimised = latencyFor(ENGINES[1], concurrency);
   const gap = Math.round((1 - optimised / baseline) * 100);
@@ -84,11 +95,11 @@ export function InferenceRace() {
   const finished = !running && emitted.baseline >= TOKENS && emitted.optimised >= TOKENS;
 
   return (
-    <section aria-labelledby="race-heading">
+    <section aria-labelledby={headingId}>
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <p className="d-label">Try it · a model, not a benchmark</p>
-          <h4 id="race-heading" className="mt-3 text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold leading-tight tracking-[-0.02em]">
+          <h4 id={headingId} className="mt-3 text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold leading-tight tracking-[-0.02em]">
             Same prompt, two serving paths
           </h4>
           <p className="mt-3 max-w-[48ch] leading-relaxed text-d-ink-2">
@@ -106,7 +117,7 @@ export function InferenceRace() {
                   <button
                     key={level}
                     type="button"
-                    onClick={() => setConcurrency(level)}
+                    onClick={() => choose(level)}
                     aria-pressed={concurrency === level}
                     className={cn(
                       'd-tech h-10 min-w-[3.25rem] border border-d-ink/40 px-3 text-[13px] tabular-nums transition-colors [&+&]:-ml-px',
@@ -179,7 +190,7 @@ export function InferenceRace() {
           <p className="mt-6 max-w-[64ch] text-[14px] leading-relaxed text-d-ink-2">
             The latencies come from a simple model of the two paths, and playback is
             time-compressed by one constant for both, so the ratio between them holds. They are
-            not measurements of her systems.
+            not measurements of the system on this sheet.
           </p>
         </div>
       </div>

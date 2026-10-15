@@ -40,3 +40,31 @@ export function resolveVisualKind(project: Project): VisualKind {
   }
   return 'mlops';
 }
+
+// The exploded layout's rules. A drawing's legend describes parts, so a word
+// common outside LLM systems does not count: retrieval terms match whole
+// words, and "orchestration", "scoring", "regression" and a bare "pipeline"
+// are left out. "Data Storage", "Container Orchestration", "Credit Scoring"
+// or "Data Pipeline" then get no drawing, rather than the wrong one.
+const DRAWING_TESTS: Partial<Record<VisualKind, RegExp>> = {
+  agentic: /agent|planner|browser|tool-calling|langgraph/i,
+  retrieval: /\brag\b|retriev|vector|embedding|\bsearch\b|faiss|pinecone|milvus|\bindex/i,
+  evaluation: /eval|benchmark|judge|harness|ragas/i,
+  mlops: /mlops|ml pipeline|deploy|ci\/cd|airflow|databricks|registry|argocd|canary/i,
+};
+const DRAWING_RULES = RULES.map((rule) => ({ ...rule, test: DRAWING_TESTS[rule.kind] ?? rule.test }));
+
+/**
+ * The exploded layout's drawing for a project, or null when nothing in its
+ * category, title or stack names a system type. A project with no match gets
+ * a sheet without a drawing, rather than one that describes a system it never
+ * mentions.
+ */
+export function matchVisualKind(project: Project): VisualKind | null {
+  for (const source of [project.category, project.title, project.tech.join(' ')]) {
+    if (!source) continue;
+    const hit = DRAWING_RULES.find((rule) => rule.test.test(source));
+    if (hit) return hit.kind;
+  }
+  return null;
+}

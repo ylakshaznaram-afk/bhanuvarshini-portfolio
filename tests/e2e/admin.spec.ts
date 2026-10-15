@@ -61,6 +61,58 @@ test('a project edited in the dashboard appears on the page without a deploy', a
   }
 });
 
+test('a project that matches no system type gets a plain sheet and stays off the hero drawing', async ({ page }) => {
+  await signIn(page.request);
+  const created = await page.request.post('/api/admin/projects', {
+    data: {
+      title: 'Credit Risk Scoring',
+      category: 'Machine Learning',
+      description: 'Gradient-boosted model that scores loan applications for default risk.',
+      highlights: [],
+      tech: ['XGBoost'],
+      link: '',
+      repo: '',
+      featured: false,
+    },
+  });
+  expect(created.status()).toBe(201);
+  const { item } = (await created.json()) as { item: { id: string } };
+
+  try {
+    await page.goto('/');
+    const sheet = page.locator('article[id^="sheet-"]', { hasText: 'Credit Risk Scoring' });
+    await expect(sheet).toHaveCount(1);
+    await expect(sheet.locator('[role="img"]')).toHaveCount(0);
+    await expect(sheet.getByRole('button', { name: 'Play the flow' })).toHaveCount(0);
+    await expect(page.locator('#top ol')).not.toContainText('Credit Risk Scoring');
+  } finally {
+    await page.request.delete(`/api/admin/projects/${item.id}`);
+  }
+});
+
+test('a drawing names a tool only while the project record does', async ({ page }) => {
+  await signIn(page.request);
+  const list = await page.request.get('/api/admin/projects');
+  const { items } = (await list.json()) as { items: Array<Record<string, unknown> & { id: string; title: string; tech: string[] }> };
+  const project = items.find((item) => item.title === 'Agentic Browser Orchestrator');
+  expect(project, 'seeded agentic project').toBeTruthy();
+  if (!project) return;
+  const { id, order: _order, ...fields } = project;
+
+  await page.goto('/');
+  await expect(page.locator('#sheet-01')).toContainText('Playwright');
+
+  try {
+    const tech = fields.tech.filter((name) => name !== 'Playwright');
+    const update = await page.request.put(`/api/admin/projects/${id}`, { data: { ...fields, tech } });
+    expect(update.status()).toBe(200);
+    await page.goto('/');
+    await expect(page.locator('#sheet-01')).not.toContainText('Playwright');
+  } finally {
+    await page.request.put(`/api/admin/projects/${id}`, { data: fields });
+  }
+});
+
 test('the dashboard offers the design switch and the case-study fields', async ({ page }) => {
   await signIn(page.request);
   await page.goto('/admin/settings');

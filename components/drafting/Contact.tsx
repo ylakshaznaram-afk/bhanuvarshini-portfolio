@@ -28,16 +28,31 @@ export function Contact({
   const [serverError, setServerError] = React.useState<string | null>(null);
   const [copied, setCopied] = React.useState(false);
   const emailRef = React.useRef<HTMLAnchorElement>(null);
+  const sentRef = React.useRef<HTMLDivElement>(null);
+  // Set by "Write another", so the form takes focus when it comes back but not
+  // when the page first loads.
+  const writingAnother = React.useRef(false);
 
   const {
     register,
     handleSubmit,
     reset,
+    setFocus,
     formState: { errors },
   } = useForm<ContactInput>({
     resolver: zodResolver(contactSchema),
     defaultValues: { username, name: '', email: '', subject: '', message: '' },
   });
+
+  // The form and the confirmation replace each other, which would drop focus
+  // to the page itself. Focus moves to whichever has just appeared.
+  React.useEffect(() => {
+    if (status === 'sent') sentRef.current?.focus();
+    if (status === 'idle' && writingAnother.current) {
+      writingAnother.current = false;
+      setFocus('name');
+    }
+  }, [status, setFocus]);
 
   const onSubmit = async (values: ContactInput) => {
     setStatus('sending');
@@ -166,14 +181,25 @@ export function Contact({
         </div>
 
         <div className="min-w-0 lg:col-span-6 lg:col-start-7">
+          {/* Always in the page, so screen readers announce it when it changes. */}
+          <p role="status" className="sr-only">
+            {status === 'sent' ? 'Your message has been sent.' : ''}
+          </p>
           {status === 'sent' ? (
-            <div role="status" className="border border-d-ink/60 bg-d-film p-8">
+            <div ref={sentRef} tabIndex={-1} className="border border-d-ink/60 bg-d-film p-8">
               <span className="grid h-11 w-11 place-items-center bg-d-signal text-d-film">
                 <Check aria-hidden className="h-5 w-5" />
               </span>
               <p className="mt-5 text-[24px] font-semibold tracking-[-0.02em]">Message received</p>
               <p className="mt-2 text-[16px] text-d-ink-2">Thank you for writing. You will hear back soon.</p>
-              <button type="button" className="d-btn is-outline mt-6" onClick={() => setStatus('idle')}>
+              <button
+                type="button"
+                className="d-btn is-outline mt-6"
+                onClick={() => {
+                  writingAnother.current = true;
+                  setStatus('idle');
+                }}
+              >
                 Write another
               </button>
             </div>

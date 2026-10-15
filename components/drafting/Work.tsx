@@ -61,7 +61,8 @@ export function Work({ projects, experiences }: { projects: Project[]; experienc
         <p className="mt-6 max-w-[58ch] text-[18px] leading-[1.55] text-d-ink-2">
           Each sheet takes one system apart: what its parts are, how data moves through them,
           the stack it was built on, and the results reported for it. Drawings are schematics of
-          each system type, not internal architecture.
+          each system type, not internal architecture, and their legends name a tool only where
+          the project does.
         </p>
       </div>
 

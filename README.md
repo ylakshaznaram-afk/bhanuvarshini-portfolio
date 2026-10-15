@@ -1,8 +1,8 @@
 # Neural Portfolio
 
 A production-ready AI/ML engineer portfolio platform: an interactive 3D public site
-driven entirely by an integrated CMS admin dashboard. Nothing on the public page is
-hard-coded — every section reads from the data store and updates the moment it is saved.
+driven by an integrated CMS admin dashboard. Every section reads the owner's profile,
+projects and history from the data store and updates the moment it is saved.
 
 Seeded with the full profile for **Bhanu Varshini Penugonda** (AI/ML Engineer).
 
@@ -95,16 +95,18 @@ under `.drafting` in `app/drafting.css` - so none can restyle another.
 Her projects are drawn as exploded axonometric views that assemble as you
 scroll, each part numbered and tied to a line in a legend:
 
-- **Hero** - name, title, summary, *View the work / Download CV / Contact*,
-  and a title block with location, current role, email and LinkedIn. Beside
-  it, the projects as the layers of a production LLM system. The drawing says
-  "layers she has built", never "one platform": the projects come from
-  different roles.
+- **Hero** - name, title, up to four taglines as specialisms, summary,
+  *View the work / Download CV / Contact*, and a title block with location,
+  current role, email and LinkedIn. Beside it, a drawing of where each project
+  sits in an LLM stack: one numbered slab per project, ordered by type from
+  data and delivery at the bottom to evaluation at the top. Each slab is a
+  separate project, and the drawing does not claim they were ever one system. It shows at most eight:
+  the first eight that have a drawing, in her order.
 - **Selected work** - one sheet per project: the drawing pinned beside a
   legend ("How it fits together", with *Play the flow* to step through the
   parts in data-flow order), highlights with their figures set in the drawing
-  face, a bill of materials, and the optional case-study fields. The RAG and
-  inference sheets carry their interactive demos.
+  face, a bill of materials, and the optional case-study fields. The retrieval
+  and inference sheets carry interactive demos.
 - **Experience** - a revision history: roles lettered oldest first on a time
   axis drawn to scale, as keyboard-operable tabs.
 - **Capabilities** - a schedule marking each listed skill against the
@@ -116,11 +118,23 @@ scroll, each part numbered and tied to a line in a legend:
 Day and night print as a whiteprint and a cyanotype; the visitor's choice is
 remembered as before.
 
-**Nothing on the page is a hard-coded claim.** Every number comes from a CMS
-field. The drawings are schematics of each system *type*: their part names
-describe mechanisms taken from her project descriptions, and are defined per
-type in `components/drawing/specs.ts`. A project added later gets the drawing
-for whichever type its category, title or stack matches.
+**Where the words and figures come from.**
+
+- Every figure about her work comes from a CMS field: the headline results,
+  a project's highlights or description, or an experience entry.
+- The two demos run on simulated data, and say so on the page: the retrieval
+  demo searches a synthetic index, and the inference race plays back a simple
+  latency model. Neither is a measurement of her systems.
+- The drawings are schematics of each system *type*, defined in
+  `components/drawing/specs.ts`. Their legends describe the mechanism only,
+  with no product names and no scale. A tool (Playwright, FAISS, MLflow and
+  so on) is added to a legend line only when that project's own stack,
+  description or highlights name it.
+- A project gets a drawing when its category, title or stack names a type
+  (`matchVisualKind` in `lib/project-visual.ts`); words as common as
+  "pipeline" or "scoring" do not count. If nothing matches, its sheet is text
+  only, with no drawing, legend or demo, and it is left out of the hero
+  drawing and the link-preview card.
 
 **Case-study fields.** Projects have optional *Where it was built*, *Your
 role*, *The problem*, *Approach* and *Why it mattered* fields in the admin
@@ -150,6 +164,27 @@ looks down the same isometric diagonal the SVG is projected along
 Sections below the fold use `content-visibility: auto`, and in-page jumps are
 instant and re-aligned while sections settle (`AnchorAlign.tsx`); a smooth
 scroll past sections that render on arrival could stop on the wrong one.
+
+The link-preview card (`app/opengraph-image.tsx`) follows the portfolio's
+layout and is regenerated at most an hour after a change, so a layout switch
+or a new project reaches it without a redeploy.
+
+### Performance
+
+Lab figures, not real devices: the median of five runs in Playwright's
+Chromium with CDP CPU and network throttling, and WebGL in SwiftShader.
+*Before* is `main` at `4e6baa9`; *after* is this branch.
+
+| Measure          | Before  | After               |
+| ---------------- | ------- | ------------------- |
+| Phone FCP        | 1.25 s  | 1.13 s              |
+| Phone LCP        | 4.32 s  | 1.13 s              |
+| Phone TBT        | 4.14 s  | 0.84 s              |
+| Phone CLS        | 0.001   | 0.017               |
+| Desktop FCP      | 0.46 s  | 0.76 s (slower)     |
+| Desktop LCP      | 1.10 s  | 0.76 s              |
+| Desktop TBT      | 2.18 s  | 0.31 s              |
+| WebGL contexts   | 7       | 1                   |
 
 ## Tech stack
 

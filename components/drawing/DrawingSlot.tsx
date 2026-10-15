@@ -12,6 +12,38 @@ import type { Assembly } from './specs';
 const AssemblyView = dynamic(() => import('./AssemblyView'), { ssr: false });
 
 /**
+ * If the view's code fails to load (a dropped request, or a deploy that has
+ * replaced the chunk), the poster simply stays. Whenever the view goes, for
+ * that or because the canvas lost its context, the poster waits for the next
+ * view's first frame before it fades again.
+ */
+class ViewBoundary extends React.Component<
+  { children: React.ReactNode; onGone: () => void },
+  { failed: boolean }
+> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  componentDidCatch(error: unknown) {
+    this.props.onGone();
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn('[drawing] WebGL view failed to load; keeping the SVG drawing', error);
+    }
+  }
+
+  componentWillUnmount() {
+    this.props.onGone();
+  }
+
+  render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+/**
  * A place on the page where a drawing appears.
  *
  * It always holds the SVG poster, rendered on the server. Once the shared
@@ -46,7 +78,7 @@ export function DrawingSlot({
 }) {
   const runtime = useDrawingRuntime();
   const slotRef = React.useRef<HTMLDivElement>(null);
-  const pointer = React.useRef<PointerState>({ x: 0, y: 0, inside: false, seq: 0, clicks: 0 });
+  const pointer = React.useRef<PointerState>({ x: 0, y: 0, inside: false, seq: 0, clicks: 0, touch: false });
   const [drawn, setDrawn] = React.useState(false);
   const [near, setNear] = React.useState(false);
 
@@ -75,6 +107,7 @@ export function DrawingSlot({
     [onActiveChange],
   );
   const handleFirstFrame = React.useCallback(() => setDrawn(true), []);
+  const handleViewGone = React.useCallback(() => setDrawn(false), []);
   const handlePick = React.useCallback((n: number) => onSelect?.(n), [onSelect]);
 
   const track = (event: React.PointerEvent<HTMLDivElement> | React.MouseEvent<HTMLDivElement>, inside: boolean) => {
@@ -94,6 +127,9 @@ export function DrawingSlot({
       aria-label={label}
       className={cn('relative w-full select-none', onSelect && active !== null && 'cursor-pointer', className)}
       style={{ aspectRatio: `${assembly.frame.width} / ${assembly.frame.height}`, ...style }}
+      onPointerDown={(event) => {
+        pointer.current.touch = event.pointerType !== 'mouse';
+      }}
       onPointerMove={(event) => track(event, true)}
       onPointerLeave={(event) => track(event, false)}
       onClick={
@@ -118,20 +154,22 @@ export function DrawingSlot({
         onSelect={posterVisible ? onSelect : undefined}
       />
       {live ? (
-        <AssemblyView
-          assembly={assembly}
-          active={active}
-          print={runtime.print}
-          reduced={runtime.reduced}
-          techFamily={runtime.techFamily}
-          mode={mode}
-          lift={lift}
-          slotRef={slotRef}
-          pointer={pointer}
-          onHover={handleHover}
-          onPick={onSelect ? handlePick : undefined}
-          onFirstFrame={handleFirstFrame}
-        />
+        <ViewBoundary onGone={handleViewGone}>
+          <AssemblyView
+            assembly={assembly}
+            active={active}
+            print={runtime.print}
+            reduced={runtime.reduced}
+            techFamily={runtime.techFamily}
+            mode={mode}
+            lift={lift}
+            slotRef={slotRef}
+            pointer={pointer}
+            onHover={handleHover}
+            onPick={onSelect ? handlePick : undefined}
+            onFirstFrame={handleFirstFrame}
+          />
+        </ViewBoundary>
       ) : null}
     </div>
   );

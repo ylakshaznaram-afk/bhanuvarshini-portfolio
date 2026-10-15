@@ -29,6 +29,10 @@ export function DraftingView({
 }) {
   const { profile, username } = portfolio;
   const resumeHref = profile.resumeUrl || `/api/resume?u=${encodeURIComponent(username)}`;
+  // The month a current role runs to. Read once here, on the server, so the
+  // visitor's own clock cannot disagree with the page it hydrates.
+  const now = new Date();
+  const currentMonth = now.getUTCFullYear() * 12 + now.getUTCMonth();
 
   return (
     <PortfolioThemeProvider
@@ -55,7 +59,11 @@ export function DraftingView({
           />
           <Evidence stats={portfolio.stats} />
           <Work projects={portfolio.projects} experiences={portfolio.experiences} />
-          <RevisionHistory experiences={portfolio.experiences} projects={portfolio.projects} />
+          <RevisionHistory
+            experiences={portfolio.experiences}
+            projects={portfolio.projects}
+            currentMonth={currentMonth}
+          />
           <CapabilitySchedule
             categories={portfolio.skillCategories}
             projects={portfolio.projects}

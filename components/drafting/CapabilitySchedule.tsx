@@ -69,8 +69,8 @@ export function CapabilitySchedule({
         </h2>
         <p className="mt-6 max-w-[60ch] text-[18px] leading-[1.55] text-d-ink-2">
           Every listed skill, marked against the projects and roles whose own descriptions name it.{' '}
-          {evidenced} of {rows.length} are named in at least one. A blank row is a skill that is
-          listed but not tied to a particular project or role.
+          {evidenced} of {rows.length} are named in at least one. A blank row means no project or
+          role description names that skill.
         </p>
 
         {/* One row that scrolls sideways on phones rather than six stacked rows. */}

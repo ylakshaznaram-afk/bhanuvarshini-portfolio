@@ -1,4 +1,4 @@
-import { resolveVisualKind, type VisualKind } from '@/lib/project-visual';
+import { matchVisualKind, type VisualKind } from '@/lib/project-visual';
 import type { Project } from '@/lib/types';
 import { add, corners, frameFor, project, type Frame, type Vec3 } from './iso';
 
@@ -10,10 +10,11 @@ import { add, corners, frameFor, project, type Frame, type Vec3 } from './iso';
  * The SVG poster and the WebGL view both draw from the same spec, so the two
  * are interchangeable.
  *
- * Callout wording describes the mechanism and is taken from her own project
- * descriptions. Results and metrics never appear here - they live in the CMS
- * and are rendered beside the drawing - so a drawing cannot state a claim she
- * has not made.
+ * Callout wording describes only the mechanism, in words that hold for any
+ * system of that type. A tool is named only when the project's own record
+ * names it (see `Callout.tools`). Results, metrics and scale never appear
+ * here - they live in the CMS and are rendered beside the drawing - so a
+ * drawing cannot state a claim she has not made.
  */
 
 export interface Part {
@@ -33,6 +34,12 @@ export interface Callout {
   n: number;
   label: string;
   note: string;
+  /**
+   * Tools this part is often built with. Each is added to the note, after
+   * `lead`, only when the project's stack, description or highlights name it.
+   * `or` lists them as alternatives rather than together.
+   */
+  tools?: { lead: string; terms: string[]; or?: boolean };
 }
 
 export interface Link {
@@ -59,8 +66,11 @@ export interface Balloon {
   side: 'left' | 'right';
   /** Screen x of the balloon column, in projected units. */
   columnX: number;
-  /** Shift applied to the balloon's screen y so neighbours do not collide. */
-  nudge: number;
+  /**
+   * Shift applied to the balloon's screen y so neighbours do not collide, at
+   * each of NUDGE_STEPS + 1 even steps of the explosion from 0 to 1.
+   */
+  nudges: number[];
 }
 
 export interface Assembly extends AssemblySpec {
@@ -114,9 +124,19 @@ function agentic(): AssemblySpec {
       box('critic', [12, 15, 72], [16, 12, 16], [0, 50, 0], { n: 6 }),
     ],
     callouts: [
-      { n: 1, label: 'Browser session', note: 'Pages driven through tool calls, using Playwright.' },
-      { n: 2, label: 'State encoder', note: "Turns the page's DOM and accessibility tree into agent state." },
-      { n: 3, label: 'Shared episodic memory', note: 'One memory the planner, executor and critic all read and write.' },
+      {
+        n: 1,
+        label: 'Browser session',
+        note: 'Pages driven through tool calls.',
+        tools: { lead: 'using', terms: ['Playwright'] },
+      },
+      {
+        n: 2,
+        label: 'State encoder',
+        note: 'Turns the page into state the agents can reason over.',
+        tools: { lead: 'from its', terms: ['DOM', 'accessibility tree'] },
+      },
+      { n: 3, label: 'Shared memory', note: 'One memory the planner, executor and critic all read and write.' },
       { n: 4, label: 'Planner', note: 'Breaks a long browser task into steps.' },
       { n: 5, label: 'Executor', note: 'Carries out each step with tool calls.' },
       { n: 6, label: 'Critic', note: 'Checks each result, so the system can correct itself.' },
@@ -153,12 +173,27 @@ function retrieval(): AssemblySpec {
     ],
     callouts: [
       { n: 1, label: 'Document corpus', note: 'The source documents, indexed two ways.' },
-      { n: 2, label: 'BM25 index', note: 'Lexical retrieval that matches exact terms.' },
-      { n: 3, label: 'Vector index', note: 'Dense retrieval over embeddings, on FAISS, Milvus or Pinecone.' },
+      {
+        n: 2,
+        label: 'Lexical index',
+        note: 'Lexical retrieval that matches exact terms.',
+        tools: { lead: 'scored with', terms: ['BM25'] },
+      },
+      {
+        n: 3,
+        label: 'Vector index',
+        note: 'Dense retrieval over embeddings.',
+        tools: { lead: 'on', terms: ['FAISS', 'Milvus', 'Pinecone'], or: true },
+      },
       { n: 4, label: 'Hybrid fusion', note: 'Lexical and dense results merged into one candidate list.' },
-      { n: 5, label: 'Cross-encoder re-ranker', note: 'Re-scores the merged candidates.' },
+      {
+        n: 5,
+        label: 'Re-ranker',
+        note: 'Re-scores the merged candidates.',
+        tools: { lead: 'with a', terms: ['cross-encoder'] },
+      },
       { n: 6, label: 'Grounded citations', note: 'Answers must cite what was retrieved.' },
-      { n: 7, label: 'Ragas evaluation', note: 'Keeps answer quality measurable.' },
+      { n: 7, label: 'Evaluation', note: 'Keeps answer quality measurable.', tools: { lead: 'with', terms: ['Ragas'] } },
     ],
     links: [
       { from: 'bm25', to: 'fusion' },
@@ -192,9 +227,24 @@ function inference(): AssemblySpec {
     ],
     callouts: [
       { n: 1, label: 'Model weights', note: 'The model, before optimisation.' },
-      { n: 2, label: 'INT8 / FP8 quantisation', note: 'Weights quantised to lower precision.' },
-      { n: 3, label: 'TensorRT-LLM, vLLM, Triton', note: 'The model is compiled and benchmarked on each engine.' },
-      { n: 4, label: 'Continuous batching', note: 'Requests batched continuously, with paged attention.' },
+      {
+        n: 2,
+        label: 'Quantisation',
+        note: 'Weights stored at lower precision.',
+        tools: { lead: 'as', terms: ['INT8', 'FP8'], or: true },
+      },
+      {
+        n: 3,
+        label: 'Serving engines',
+        note: 'The same model, benchmarked on each engine.',
+        tools: { lead: 'here', terms: ['TensorRT-LLM', 'vLLM', 'Triton'] },
+      },
+      {
+        n: 4,
+        label: 'Continuous batching',
+        note: 'Requests batched as they arrive.',
+        tools: { lead: 'with', terms: ['paged attention'] },
+      },
       { n: 5, label: 'SLO router', note: 'Sends traffic to the cheapest engine that still meets the latency target.' },
       { n: 6, label: 'Regression benchmarks', note: 'Run automatically on every model release.' },
     ],
@@ -221,12 +271,32 @@ function training(): AssemblySpec {
       box('promote', [116, 0, 56], [22, 12, 30], [12, 0, 0], { n: 6 }),
     ],
     callouts: [
-      { n: 1, label: 'GPU cluster', note: 'Training spread across multiple nodes.' },
-      { n: 2, label: 'Frozen base model', note: 'Megatron-LM and NeMo. Its weights stay fixed.' },
-      { n: 3, label: 'LoRA / QLoRA adapters', note: 'Small low-rank layers, the only weights trained.' },
-      { n: 4, label: 'Sharded checkpoints', note: 'Runs resume across GPU clusters.' },
-      { n: 5, label: 'MLflow tracking', note: 'Every experiment recorded.' },
-      { n: 6, label: 'Promotion to serving', note: 'One command, through ArgoCD.' },
+      {
+        n: 1,
+        label: 'GPU cluster',
+        note: 'Training spread across multiple nodes.',
+        tools: { lead: 'using', terms: ['Megatron-LM', 'NeMo'] },
+      },
+      { n: 2, label: 'Frozen base model', note: 'The pretrained model. Its weights stay fixed.' },
+      {
+        n: 3,
+        label: 'Adapters',
+        note: 'Small low-rank layers, the only weights trained.',
+        tools: { lead: 'using', terms: ['LoRA', 'QLoRA'], or: true },
+      },
+      { n: 4, label: 'Sharded checkpoints', note: 'Saved in shards, so a run can resume where it stopped.' },
+      {
+        n: 5,
+        label: 'Experiment tracking',
+        note: 'Every experiment recorded.',
+        tools: { lead: 'in', terms: ['MLflow'] },
+      },
+      {
+        n: 6,
+        label: 'Promotion to serving',
+        note: 'The trained model moved into serving.',
+        tools: { lead: 'through', terms: ['ArgoCD'] },
+      },
     ],
     links: [{ from: 'shard-3', to: 'promote' }],
   };
@@ -254,8 +324,8 @@ function evaluation(): AssemblySpec {
       { n: 2, label: 'Shadow replay', note: 'The same traffic sent to each version before release.' },
       { n: 3, label: 'Candidate', note: 'A new model or agent.' },
       { n: 4, label: 'Baseline', note: 'The version a candidate has to match or beat.' },
-      { n: 5, label: 'LLM-as-judge', note: 'Scores answers against human-calibrated rubrics.' },
-      { n: 6, label: 'Scores', note: 'Correctness, groundedness, latency and cost.' },
+      { n: 5, label: 'LLM-as-judge', note: 'A model scores each answer against a rubric.' },
+      { n: 6, label: 'Scores', note: 'The measures a release is judged on.' },
       { n: 7, label: 'Rollout gate', note: 'Nothing rolls out before it is scored.' },
     ],
     links: [
@@ -281,12 +351,37 @@ function mlops(): AssemblySpec {
       box('monitoring', [0, 22, 38], [150, 3, 24], [0, 34, 0], { n: 5 }),
     ],
     callouts: [
-      { n: 1, label: 'Feature pipelines', note: 'PySpark and Delta Lake over multi-terabyte datasets.' },
-      { n: 2, label: 'Training orchestration', note: 'Scheduled, repeatable training runs with Airflow.' },
+      {
+        n: 1,
+        label: 'Feature pipelines',
+        note: 'Features built from the raw data.',
+        tools: { lead: 'with', terms: ['PySpark', 'Delta Lake'] },
+      },
+      {
+        n: 2,
+        label: 'Training orchestration',
+        note: 'Scheduled, repeatable training runs.',
+        tools: { lead: 'with', terms: ['Airflow'] },
+      },
       { n: 3, label: 'Model registry', note: 'Versioned models, ready to deploy.' },
-      { n: 4, label: 'Canary release on AWS EKS', note: 'A new model takes a slice of traffic before all of it.' },
-      { n: 5, label: 'Monitoring', note: 'Drift and latency watched in Prometheus and Grafana, with alerting.' },
-      { n: 6, label: 'CI/CD', note: 'GitHub Actions to ArgoCD continuous delivery for models.' },
+      {
+        n: 4,
+        label: 'Canary release',
+        note: 'A new model takes a slice of traffic before all of it.',
+        tools: { lead: 'deployed on', terms: ['AWS EKS'] },
+      },
+      {
+        n: 5,
+        label: 'Monitoring',
+        note: 'Drift and latency watched and alerted on.',
+        tools: { lead: 'in', terms: ['Prometheus', 'Grafana'] },
+      },
+      {
+        n: 6,
+        label: 'CI/CD',
+        note: 'Models delivered continuously from source control.',
+        tools: { lead: 'through', terms: ['GitHub Actions', 'ArgoCD'] },
+      },
     ],
     links: [
       { from: 'features', to: 'training' },
@@ -310,7 +405,7 @@ const BUILDERS: Record<VisualKind, () => AssemblySpec> = {
 /* The hero's layer map                                                */
 /* ------------------------------------------------------------------ */
 
-/** The layers of a production LLM system, bottom to top. */
+/** The layers of an LLM stack, bottom to top. */
 export const LAYER_ORDER: VisualKind[] = [
   'mlops',
   'training',
@@ -370,12 +465,17 @@ export interface LayerEntry {
   project: Project;
 }
 
-/** Her projects arranged as the layers of an LLM system, bottom to top. */
+/**
+ * Her projects placed in the layers of an LLM stack, bottom to top. A
+ * project with no drawing is left out. The first eight in her own order are
+ * kept, so the cap never drops a layer because of where it sorts.
+ */
 export function layerEntries(projects: Project[]): LayerEntry[] {
   return projects
-    .map((project, index) => ({ n: index + 1, kind: resolveVisualKind(project), project }))
-    .sort((a, b) => LAYER_ORDER.indexOf(a.kind) - LAYER_ORDER.indexOf(b.kind) || a.n - b.n)
-    .slice(0, 8);
+    .map((project, index) => ({ n: index + 1, kind: matchVisualKind(project), project }))
+    .filter((entry): entry is LayerEntry => entry.kind !== null)
+    .slice(0, 8)
+    .sort((a, b) => LAYER_ORDER.indexOf(a.kind) - LAYER_ORDER.indexOf(b.kind) || a.n - b.n);
 }
 
 export function layerMapSpec(entries: LayerEntry[]): AssemblySpec {
@@ -408,12 +508,46 @@ export function layerMapSpec(entries: LayerEntry[]): AssemblySpec {
 const BALLOON_RADIUS = 7;
 const COLUMN_GAP = 20;
 const BALLOON_SPACING = 17;
+/** Explosion steps at which balloon offsets are worked out. */
+const NUDGE_STEPS = 8;
+
+/**
+ * Moves a column of screen positions, already in order, as little as possible
+ * (least squares) so that neighbours end up at least `gap` apart.
+ */
+function separate(ys: number[], gap: number): number[] {
+  // Taking k gaps off the k-th position turns "at least a gap apart" into
+  // "never decreasing", which pooling adjacent violators solves exactly.
+  const blocks: Array<{ sum: number; count: number }> = [];
+  ys.forEach((y, k) => {
+    blocks.push({ sum: y - k * gap, count: 1 });
+    while (blocks.length > 1) {
+      const last = blocks[blocks.length - 1];
+      const before = blocks[blocks.length - 2];
+      if (before.sum / before.count <= last.sum / last.count) break;
+      before.sum += last.sum;
+      before.count += last.count;
+      blocks.pop();
+    }
+  });
+  const placed: number[] = [];
+  for (const block of blocks) {
+    for (let i = 0; i < block.count; i += 1) placed.push(block.sum / block.count + placed.length * gap);
+  }
+  return placed;
+}
 
 /**
  * Lays the balloons out in two columns, one each side of the drawing, with
  * horizontal leaders - the convention on an assembly drawing. A part on the
  * left half of the picture takes the left column, so no leader crosses the
  * assembly. Balloons that would overlap are pushed apart vertically.
+ *
+ * Parts in one column explode by different amounts, so their balloons drift
+ * together or cross as the drawing explodes. Each column keeps the order it
+ * has fully exploded and is separated again at every step of the explosion.
+ * Screen positions move linearly with t, so offsets interpolated between the
+ * steps keep the gap everywhere in between.
  */
 function layoutBalloons(spec: AssemblySpec): { balloons: Balloon[]; radius: number } {
   const radius = spec.padNumbers ? BALLOON_RADIUS + 1.5 : BALLOON_RADIUS;
@@ -435,26 +569,27 @@ function layoutBalloons(spec: AssemblySpec): { balloons: Balloon[]; radius: numb
       // Start the leader on the face that looks toward its column.
       const anchor: Vec3 =
         side === 'right' ? [x + w, y + h / 2, z + d / 2] : [x + w / 2, y + h / 2, z + d];
-      const screenY = project(add(anchor, part.explode))[1];
       return {
         n: part.n as number,
         partId: part.id,
         anchor,
         side,
         columnX: side === 'right' ? maxX + COLUMN_GAP : minX - COLUMN_GAP,
-        screenY,
+        screenY: (t: number) => project(add(anchor, part.explode, t))[1],
       };
     });
 
-  // Separate each column's balloons top to bottom.
-  const nudges = new Map<string, number>();
+  // Separate each column's balloons at every step, in their exploded order.
+  const nudges = new Map<string, number[]>(raw.map((entry) => [entry.partId, []]));
   for (const side of ['left', 'right'] as const) {
-    const column = raw.filter((entry) => entry.side === side).sort((a, b) => a.screenY - b.screenY);
-    let previous = -Infinity;
-    for (const entry of column) {
-      const placed = Math.max(entry.screenY, previous + BALLOON_SPACING);
-      nudges.set(entry.partId, placed - entry.screenY);
-      previous = placed;
+    const column = raw
+      .filter((entry) => entry.side === side)
+      .sort((a, b) => a.screenY(1) - b.screenY(1));
+    for (let step = 0; step <= NUDGE_STEPS; step += 1) {
+      const ys = column.map((entry) => entry.screenY(step / NUDGE_STEPS));
+      separate(ys, BALLOON_SPACING).forEach((placed, index) => {
+        nudges.get(column[index].partId)?.push(placed - ys[index]);
+      });
     }
   }
 
@@ -462,7 +597,7 @@ function layoutBalloons(spec: AssemblySpec): { balloons: Balloon[]; radius: numb
     radius,
     balloons: raw.map(({ screenY: _ignored, ...entry }) => ({
       ...entry,
-      nudge: nudges.get(entry.partId) ?? 0,
+      nudges: nudges.get(entry.partId) ?? [],
     })),
   };
 }
@@ -470,7 +605,11 @@ function layoutBalloons(spec: AssemblySpec): { balloons: Balloon[]; radius: numb
 /** Screen position of a balloon at a given explosion, in projected units. */
 export function balloonScreen(balloon: Balloon, part: Part, t: number): [number, number] {
   const [, sy] = project(add(balloon.anchor, part.explode, t));
-  return [balloon.columnX, sy + balloon.nudge];
+  const at = Math.min(1, Math.max(0, t)) * NUDGE_STEPS;
+  const step = Math.min(NUDGE_STEPS - 1, Math.floor(at));
+  const from = balloon.nudges[step] ?? 0;
+  const to = balloon.nudges[step + 1] ?? from;
+  return [balloon.columnX, sy + from + (to - from) * (at - step)];
 }
 
 /**
@@ -494,8 +633,9 @@ export function finishAssembly(spec: AssemblySpec): Assembly {
   for (const balloon of balloons) {
     const part = partById.get(balloon.partId);
     if (!part) continue;
-    for (const t of [0, 1]) {
-      const [sx, sy] = balloonScreen(balloon, part, t);
+    // Every step, so the frame holds each balloon throughout the explosion.
+    for (let step = 0; step <= NUDGE_STEPS; step += 1) {
+      const [sx, sy] = balloonScreen(balloon, part, step / NUDGE_STEPS);
       for (const [dx, dy] of [
         [-radius, -radius],
         [radius, radius],
@@ -513,19 +653,48 @@ export function finishAssembly(spec: AssemblySpec): Assembly {
   return { ...spec, balloons, radius, center, frame: frameFor(points, 6) };
 }
 
+/** Lower case, with hyphens read as spaces, so "accessibility-tree" finds "accessibility tree". */
+function plain(text: string): string {
+  return text.toLowerCase().replace(/[\s-]+/g, ' ');
+}
+
+/** "a", "a and b", "a, b and c". */
+function list(items: string[], word: string): string {
+  if (items.length < 2) return items.join('');
+  return `${items.slice(0, -1).join(', ')} ${word} ${items[items.length - 1]}`;
+}
+
+/** The callouts with each tool named only where the project's record names it. */
+function calloutsFor(callouts: Callout[], project: Project): Callout[] {
+  const record = [project.description, ...project.tech, ...project.highlights].map(plain).join(' | ');
+  const names = (term: string) => {
+    const escaped = plain(term).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(^|[^a-z0-9])${escaped}(?![a-z0-9])`).test(record);
+  };
+  return callouts.map(({ tools, ...callout }) => {
+    const found = tools ? tools.terms.filter(names) : [];
+    if (!tools || !found.length) return callout;
+    const stem = callout.note.replace(/\.$/, '');
+    return { ...callout, note: `${stem}, ${tools.lead} ${list(found, tools.or ? 'or' : 'and')}.` };
+  });
+}
+
 const cache = new Map<VisualKind, Assembly>();
 
-export function assemblyFor(kind: VisualKind): Assembly {
+/** The drawing for a system type, with its legend worded for one project. */
+export function assemblyFor(kind: VisualKind, project: Project): Assembly {
   let assembly = cache.get(kind);
   if (!assembly) {
     assembly = finishAssembly(BUILDERS[kind]());
     cache.set(kind, assembly);
   }
-  return assembly;
+  return { ...assembly, callouts: calloutsFor(assembly.callouts, project) };
 }
 
-export function assemblyForProject(project: Project): Assembly {
-  return assemblyFor(resolveVisualKind(project));
+/** A project's drawing, or null when nothing in it names a system type. */
+export function assemblyForProject(project: Project): Assembly | null {
+  const kind = matchVisualKind(project);
+  return kind ? assemblyFor(kind, project) : null;
 }
 
 /** Painter's order for the SVG: lower parts first, then back to front. */
