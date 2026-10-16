@@ -1,5 +1,6 @@
 import { PortfolioThemeProvider } from '@/components/portfolio/theme';
 import { DrawingRuntime } from '@/components/drawing/runtime';
+import { controlCenterFor } from '@/lib/control-center';
 import type { Portfolio } from '@/lib/types';
 import { AnchorAlign } from './AnchorAlign';
 import { CapabilitySchedule } from './CapabilitySchedule';
@@ -56,6 +57,7 @@ export function DraftingView({
             projects={portfolio.projects}
             experiences={portfolio.experiences}
             resumeHref={resumeHref}
+            controlCenterHref={controlCenterFor(username)}
           />
           <Evidence stats={portfolio.stats} />
           <Work projects={portfolio.projects} experiences={portfolio.experiences} />

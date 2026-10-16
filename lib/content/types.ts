@@ -18,6 +18,12 @@ export interface ClientContent {
   username: string;
   theme: PortfolioTheme;
   layout: PortfolioLayout;
+  /**
+   * Whether this client's deployment serves the 3D control center in
+   * public/control-center. Keep in step with CONTROL_CENTER_PROFILES in
+   * next.config.mjs, which serves or redirects the page.
+   */
+  controlCenter?: boolean;
   profile: Profile;
   stats: Stat[];
   experiences: Experience[];
