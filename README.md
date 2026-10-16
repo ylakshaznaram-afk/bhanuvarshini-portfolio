@@ -41,6 +41,7 @@ until `SEED_OWNER_PASSWORD` and `AUTH_SECRET` are set.
 | ------------------------ | ----------------------------------------------------------------- |
 | `/`                      | The default portfolio (whoever `settings.defaultUsername` points at) |
 | `/portfolio/[username]`  | Any user's public portfolio                                        |
+| `/control-center`        | Bhanu's 3D control center (her deployment only; see below)         |
 | `/login`, `/register`    | Auth. Registration gives each collaborator their own portfolio     |
 | `/admin`                 | Overview + hero metrics editor                                     |
 | `/admin/profile`         | Identity, summary, hero taglines, contact links                    |
@@ -185,6 +186,28 @@ Chromium with CDP CPU and network throttling, and WebGL in SwiftShader.
 | Desktop LCP      | 1.10 s  | 0.76 s              |
 | Desktop TBT      | 2.18 s  | 0.31 s              |
 | WebGL contexts   | 7       | 1                   |
+
+### The 3D control center
+
+`/control-center` is a standalone, interactive three.js scene of Bhanu's six
+projects: FIG. 0 stacks them by where each sits in an LLM stack, and each
+floats above it as an animated module. Visitors orbit, tap a module to fly
+in, and drag the query node through the vector space in module 02. The hero's
+*Explore in 3D* button opens it.
+
+- It is a static page in `public/control-center` (three.js r186 vendored
+  there, so it never touches the portfolio's bundle), served at a clean
+  address by a rewrite in `next.config.mjs`.
+- It is personal, so only a deployment whose `SEED_PROFILE` is listed in
+  `CONTROL_CENTER_PROFILES` (and whose profile sets `controlCenter`) serves it.
+  Every other deployment redirects the path home, and the hero shows the
+  button only on that client's own record.
+- The three headline figures are her CV's; the motion inside the modules
+  illustrates each kind of system and is labelled as such on the page.
+- Without WebGL it shows a still of the scene, with a line saying why.
+- `?render` makes time stop for repeatable stills and video frames
+  (`window.renderFrame(t)`), and `?tile=x,y,w,h,fullW,fullH` renders one
+  window of a larger frame, for stills beyond the software rasteriser's size.
 
 ## Tech stack
 

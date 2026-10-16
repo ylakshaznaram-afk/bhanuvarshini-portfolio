@@ -33,6 +33,21 @@ test('leads with her name, title and the three actions', async ({ page }) => {
   expect(errors()).toEqual([]);
 });
 
+test('the hero opens the 3D control center, which draws and links back', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/');
+  const link = page.locator('#top').getByRole('link', { name: 'Explore in 3D' });
+  await expect(link).toHaveAttribute('href', '/control-center');
+  await link.click();
+  await expect(page).toHaveURL(/\/control-center$/);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Bhanu Varshini');
+  // The poster gives way once the scene has drawn its first frame.
+  await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 30_000 });
+  await expect(page.locator('canvas')).toHaveCount(1);
+  await expect(page.getByRole('link', { name: /Back to the portfolio/ })).toHaveAttribute('href', '/');
+  expect(errors()).toEqual([]);
+});
+
 test('renders every section and six case-study sheets, with no dead in-page links', async ({ page }) => {
   await page.goto('/');
   for (const id of ['top', 'work', 'experience', 'capabilities', 'credentials', 'contact']) {

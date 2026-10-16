@@ -3,7 +3,8 @@ import nextTypescript from 'eslint-config-next/typescript';
 
 /** eslint-config-next 16 ships native flat configs, so no FlatCompat shim. */
 const config = [
-  { ignores: ['.next/**', 'node_modules/**', 'next-env.d.ts'] },
+  // public/control-center is a standalone page with three.js vendored in.
+  { ignores: ['.next/**', 'node_modules/**', 'next-env.d.ts', 'public/control-center/**'] },
   ...coreWebVitals,
   ...nextTypescript,
   {

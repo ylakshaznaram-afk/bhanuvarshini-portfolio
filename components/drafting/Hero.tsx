@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from 'react';
-import { ArrowDownRight, Download, Mail } from 'lucide-react';
+import { ArrowDownRight, Box, Download, Mail } from 'lucide-react';
 
 import { DrawingSlot } from '@/components/drawing/DrawingSlot';
 import { finishAssembly, layerEntries, layerMapSpec, LAYER_NAMES } from '@/components/drawing/specs';
@@ -22,11 +22,14 @@ export function Hero({
   projects,
   experiences,
   resumeHref,
+  controlCenterHref = null,
 }: {
   profile: Profile;
   projects: Project[];
   experiences: Experience[];
   resumeHref: string;
+  /** The 3D control center, when this portfolio has one. */
+  controlCenterHref?: string | null;
 }) {
   const entries = React.useMemo(() => layerEntries(projects), [projects]);
   const assembly = React.useMemo(() => finishAssembly(layerMapSpec(entries)), [entries]);
@@ -130,6 +133,12 @@ export function Hero({
               <Mail aria-hidden className="h-4 w-4" />
               Contact
             </a>
+            {controlCenterHref ? (
+              <a href={controlCenterHref} className="d-btn is-outline">
+                <Box aria-hidden className="h-4 w-4" />
+                Explore in 3D
+              </a>
+            ) : null}
           </div>
 
           {titleBlock.length ? (
