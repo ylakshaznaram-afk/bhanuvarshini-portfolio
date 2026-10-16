@@ -41,7 +41,7 @@ until `SEED_OWNER_PASSWORD` and `AUTH_SECRET` are set.
 | ------------------------ | ----------------------------------------------------------------- |
 | `/`                      | The default portfolio (whoever `settings.defaultUsername` points at) |
 | `/portfolio/[username]`  | Any user's public portfolio                                        |
-| `/control-center`        | Bhanu's 3D control center (her deployment only; see below)         |
+| `/control-center`        | Bhanu's 3D control center, full screen (her deployment only)       |
 | `/login`, `/register`    | Auth. Registration gives each collaborator their own portfolio     |
 | `/admin`                 | Overview + hero metrics editor                                     |
 | `/admin/profile`         | Identity, summary, hero taglines, contact links                    |
@@ -189,22 +189,32 @@ Chromium with CDP CPU and network throttling, and WebGL in SwiftShader.
 
 ### The 3D control center
 
-`/control-center` is a standalone, interactive three.js scene of Bhanu's six
-projects: FIG. 0 stacks them by where each sits in an LLM stack, and each
-floats above it as an animated module. Visitors orbit, tap a module to fly
-in, and drag the query node through the vector space in module 02. The hero's
-*Explore in 3D* button opens it.
+An interactive three.js scene of Bhanu's six projects: FIG. 0 stacks them by
+where each sits in an LLM stack, and each floats above it as an animated
+module. Visitors orbit, tap a module to fly in, and drag the query node
+through the vector space in module 02.
+
+Her portfolio opens on it: the first screen of the page is the scene, framed
+full screen with *View the work*, *Download CV*, *Contact* and *Full screen*
+on it, and the sheets follow below. The header switches to the night print
+over it. Framed, the wheel and vertical swipes scroll the page (a drag or a
+sideways swipe orbits), the scene starts once the page around it has painted,
+and it stops drawing once scrolled out of view. `/control-center` is the same
+scene on its own, full screen. The frame passes her name, current role,
+location and CV link in its URL, so they follow the record.
 
 - It is a static page in `public/control-center` (three.js r186 vendored
   there, so it never touches the portfolio's bundle), served at a clean
   address by a rewrite in `next.config.mjs`.
 - It is personal, so only a deployment whose `SEED_PROFILE` is listed in
   `CONTROL_CENTER_PROFILES` (and whose profile sets `controlCenter`) serves it.
-  Every other deployment redirects the path home, and the hero shows the
-  button only on that client's own record.
+  Every other deployment redirects the path home, and the page opens on the
+  scene only for that client's own record.
 - The three headline figures are her CV's; the motion inside the modules
   illustrates each kind of system and is labelled as such on the page.
-- Without WebGL it shows a still of the scene, with a line saying why.
+- Without WebGL it shows a still of the scene, with a line saying why; with
+  data saver on or 2 GB of memory or less, the framed version keeps the
+  still. With reduced motion it draws only when the view changes.
 - `?render` makes time stop for repeatable stills and video frames
   (`window.renderFrame(t)`), and `?tile=x,y,w,h,fullW,fullH` renders one
   window of a larger frame, for stills beyond the software rasteriser's size.

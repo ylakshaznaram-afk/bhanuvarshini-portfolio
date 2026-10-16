@@ -14,6 +14,9 @@ import { PrintToggle } from './PrintToggle';
  * closes it and focus returns to the button that opened it. While it is open
  * the page behind neither scrolls nor takes focus, so Tab never lands on
  * something hidden under the sheet.
+ *
+ * Over the 3D control center at the top of the page the bar switches to the
+ * night print, so it reads against the dark scene.
  */
 export function SheetHeader({
   name,
@@ -23,6 +26,7 @@ export function SheetHeader({
   hasExperience,
   hasSkills,
   hasCredentials,
+  darkOver,
 }: {
   name: string;
   resumeHref: string;
@@ -31,8 +35,32 @@ export function SheetHeader({
   hasExperience: boolean;
   hasSkills: boolean;
   hasCredentials: boolean;
+  /** The id of a dark section the bar should switch to the night print over. */
+  darkOver?: string;
 }) {
   const [open, setOpen] = React.useState(false);
+  const [overDark, setOverDark] = React.useState(Boolean(darkOver));
+
+  React.useEffect(() => {
+    const section = darkOver ? document.getElementById(darkOver) : null;
+    if (!section) return undefined;
+    let frame = 0;
+    const check = () => {
+      frame = 0;
+      setOverDark(section.getBoundingClientRect().bottom > 64);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(check);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [darkOver]);
   const buttonRef = React.useRef<HTMLButtonElement>(null);
   const firstLinkRef = React.useRef<HTMLAnchorElement>(null);
 
@@ -72,7 +100,12 @@ export function SheetHeader({
   }, [open]);
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50 border-b border-d-ink/15 bg-d-film">
+    <header
+      className={cn(
+        'fixed inset-x-0 top-0 z-50 border-b border-d-ink/15 bg-d-film transition-colors duration-300',
+        overDark && 'd-night border-d-ink/10 bg-d-film/70 backdrop-blur-md',
+      )}
+    >
       <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-8 lg:px-12">
         <Link
           href="#top"

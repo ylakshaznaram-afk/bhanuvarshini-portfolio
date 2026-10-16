@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { disableSmoothScroll, isPhone, trackErrors } from './helpers';
+import { disableSmoothScroll, isPhone, scrollPastControlCenter, stubControlCenterScene, trackErrors } from './helpers';
 
 /**
  * The public portfolio's journeys: identity and actions, every link, the CV,
@@ -10,6 +10,10 @@ import { disableSmoothScroll, isPhone, trackErrors } from './helpers';
 
 // Each test gets a fresh browser context, so every one starts from the
 // published day print with nothing stored.
+
+test.beforeEach(async ({ page }, testInfo) => {
+  if (!/control center/.test(testInfo.title)) await stubControlCenterScene(page);
+});
 
 test('leads with her name, title and the three actions', async ({ page }) => {
   const errors = trackErrors(page);
@@ -33,17 +37,28 @@ test('leads with her name, title and the three actions', async ({ page }) => {
   expect(errors()).toEqual([]);
 });
 
-test('the hero opens the 3D control center, which draws and links back', async ({ page }) => {
+test('the page opens on the 3D control center, which leads into the portfolio', async ({ page }) => {
   const errors = trackErrors(page);
   await page.goto('/');
-  const link = page.locator('#top').getByRole('link', { name: 'Explore in 3D' });
-  await expect(link).toHaveAttribute('href', '/control-center');
-  await link.click();
-  await expect(page).toHaveURL(/\/control-center$/);
+  const frameElement = page.locator('#control-center iframe');
+  await expect(frameElement).toHaveAttribute('src', /^\/control-center\?embed=1/);
+  await expect(frameElement).toBeInViewport();
+  const scene = page.frameLocator('#control-center iframe');
+  // Her name and current role come from the record, and the scene draws.
+  await expect(scene.locator('.name')).toContainText('BHANU');
+  await expect(scene.locator('.role')).toContainText('Perplexity');
+  await expect(scene.locator('body')).toHaveClass(/ready/, { timeout: 30_000 });
+  await expect(scene.getByRole('link', { name: 'Download CV' })).toHaveAttribute('href', /\/api\/resume/);
+  await scene.getByRole('link', { name: /View the work/ }).click();
+  await expect(page.locator('#work')).toBeInViewport();
+  expect(errors()).toEqual([]);
+});
+
+test('the full-screen control center draws on its own and links back', async ({ page }) => {
+  const errors = trackErrors(page);
+  await page.goto('/control-center');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Bhanu Varshini');
-  // The poster gives way once the scene has drawn its first frame.
   await page.waitForFunction(() => document.body.classList.contains('ready'), null, { timeout: 30_000 });
-  await expect(page.locator('canvas')).toHaveCount(1);
   await expect(page.getByRole('link', { name: /Back to the portfolio/ })).toHaveAttribute('href', '/');
   expect(errors()).toEqual([]);
 });
@@ -194,6 +209,7 @@ test('choosing a layer in the hero opens its sheet', async ({ page }) => {
 
 test('clicking or tapping a layer in the hero drawing opens its sheet', async ({ page }, testInfo) => {
   await page.goto('/');
+  await scrollPastControlCenter(page);
   const slot = page.locator('#top [role="img"]').first();
   // Wait for the WebGL view to take over from the SVG.
   await expect(slot.locator('svg.d-svg')).toHaveClass(/opacity-0/, { timeout: 15_000 });
@@ -221,6 +237,7 @@ test('clicking or tapping a layer in the hero drawing opens its sheet', async ({
 test('pointing at a numbered balloon in the hero drawing highlights its layer', async ({ page }, testInfo) => {
   test.skip(isPhone(testInfo.project.name), 'Hover needs a mouse.');
   await page.goto('/');
+  await scrollPastControlCenter(page);
   const slot = page.locator('#top [role="img"]').first();
   await expect(slot.locator('svg.d-svg')).toHaveClass(/opacity-0/, { timeout: 15_000 });
   await page.waitForTimeout(2000);
@@ -233,6 +250,7 @@ test('pointing at a numbered balloon in the hero drawing highlights its layer', 
 
 test('a lost WebGL context brings the drawings back as posters', async ({ page }) => {
   await page.goto('/');
+  await scrollPastControlCenter(page);
   const poster = page.locator('#top [role="img"] svg.d-svg').first();
   await expect(poster).toHaveClass(/opacity-0/, { timeout: 15_000 });
   await page.evaluate(() => {
@@ -396,6 +414,7 @@ test('one WebGL context draws every drawing, and nothing is drawn at rest', asyn
   });
 
   await page.goto('/');
+  await scrollPastControlCenter(page);
   // The canvas starts once the browser is idle after load.
   await expect.poll(() => page.evaluate(() => (window as unknown as { __gl: { contexts: number } }).__gl.contexts), {
     timeout: 15_000,

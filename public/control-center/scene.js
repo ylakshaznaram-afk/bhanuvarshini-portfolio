@@ -26,6 +26,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 
 const params = new URLSearchParams(location.search);
 const RENDER = params.has('render');
+// Framed as the portfolio's first screen: the page must still scroll past it.
+const EMBED = params.has('embed');
 const LOOP = 8; // seconds; every periodic motion completes a whole number of cycles in it
 // ?tile=x,y,w,h,fullW,fullH renders one window of a larger frame, for stills
 // bigger than the software rasteriser can draw in one pass.
@@ -77,9 +79,10 @@ try {
   throw error;
 }
 const COARSE = matchMedia('(pointer: coarse)').matches;
-// Phones and tablets draw at most 1.5 device pixels per CSS pixel: the glass
-// and bloom passes are fill-rate bound, and the difference is hard to see.
-const DPR = Math.min(window.devicePixelRatio, RENDER ? 4 : COARSE ? 1.5 : 2);
+// Phones, tablets and the framed first screen draw at most 1.5 device pixels
+// per CSS pixel: the glass and bloom passes are fill-rate bound, and the
+// difference is hard to see.
+const DPR = Math.min(window.devicePixelRatio, RENDER ? 4 : COARSE || EMBED ? 1.5 : 2);
 renderer.setPixelRatio(DPR);
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -127,6 +130,12 @@ function fitView() {
   ORBIT.radius = 34.5 * Math.min(1.75, Math.pow(narrow, 0.5));
 }
 if (!RENDER) fitView();
+// Framed under the portfolio's header, the scene sits a little lower and
+// further off, leaving room for the bar and the buttons.
+if (EMBED) {
+  TARGET.y += 0.5;
+  ORBIT.radius *= 1.06;
+}
 
 const size = renderer.getDrawingBufferSize(new THREE.Vector2());
 const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: DPR >= 2 || COARSE ? 2 : 4 });
@@ -1388,6 +1397,12 @@ if (controls) {
   controls.dampingFactor = 0.06;
   controls.minDistance = 12;
   controls.maxDistance = Math.max(48, ORBIT.radius * 1.25);
+  if (EMBED) {
+    // The wheel scrolls the page, and on touch a vertical swipe does too;
+    // a sideways swipe or a drag still orbits.
+    controls.enableZoom = false;
+    renderer.domElement.style.touchAction = 'pan-y';
+  }
   controls.minPolarAngle = 0.9;
   controls.maxPolarAngle = 1.62;
   controls.update();
@@ -1475,10 +1490,12 @@ if (!RENDER) {
         local.y = THREE.MathUtils.clamp(local.y, -B.y + 0.15, B.y + 0.15);
         local.z = THREE.MathUtils.clamp(local.z, -B.z, B.z);
         rag.query = local;
+        dirty = true;
       }
       return;
     }
     const spec = pick(e);
+    if (MODULES.some((m) => m.hover !== (m === spec))) dirty = true;
     MODULES.forEach((m) => { m.hover = m === spec; });
     renderer.domElement.style.cursor = spec ? 'pointer' : 'grab';
   });
@@ -1511,7 +1528,36 @@ if (!RENDER) {
 
   const start = performance.now();
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  renderer.setAnimationLoop(() => {
+  // With reduced motion nothing moves on its own, so a frame is drawn only
+  // when the view changes. Scrolled out of view, nothing is drawn at all.
+  let dirty = true;
+  let onscreen = true;
+  controls.addEventListener('change', () => { dirty = true; });
+  addEventListener('resize', () => { dirty = true; });
+  if ('IntersectionObserver' in window) {
+    // Below 15% in view counts as scrolled away: the portfolio's own drawings
+    // start at the same point, so the two never draw at once.
+    new IntersectionObserver((entries) => {
+      onscreen = entries.some((entry) => entry.intersectionRatio >= 0.15);
+      dirty = true;
+    }, { threshold: [0, 0.15, 0.5] }).observe(renderer.domElement);
+  }
+  // Framed as the first screen it draws at most 30 frames a second: the
+  // motion is slow, and the page around it keeps its share of the device.
+  const minFrameMs = EMBED ? 1000 / 30 - 2 : 0;
+  let lastFrame = 0;
+  // Compile every material before the first frame. Where the browser can
+  // compile in parallel this happens off the main thread, so the page around
+  // the scene does not stall while the shaders build.
+  update(0);
+  await renderer.compileAsync(scene, camera);
+
+  renderer.setAnimationLoop((now) => {
+    if (!onscreen) return;
+    if (reduced && !dirty && !fly) return;
+    if (now - lastFrame < minFrameMs) return;
+    lastFrame = now;
+    dirty = false;
     const t = reduced ? 3 : (performance.now() - start) / 1000;
     if (fly) {
       const u = ease((performance.now() - fly.t0) / 1100);

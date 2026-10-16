@@ -1,6 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
+import { stubControlCenterScene } from './helpers';
+
 /**
  * WCAG 2.2 A and AA rules from axe-core, in both prints, with every
  * disclosure on the page opened so collapsed content is checked too.
@@ -16,6 +18,10 @@ async function scan(page: Page) {
     await toggles.nth(index).click();
     await expect(toggles.nth(index)).toHaveAttribute('aria-expanded', 'true');
   }
+  // Judge the colours a visitor ends on, not a frame of a colour transition:
+  // sections the browser skips while off screen only take the night print's
+  // colours, and start transitioning, when axe first reads them.
+  await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; }' });
   const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
   const summary = results.violations.map((violation) => ({
     rule: violation.id,
@@ -34,6 +40,8 @@ for (const print of ['whiteprint', 'cyanotype'] as const) {
         // Storage blocked: the test would then check the default print.
       }
     }, print === 'cyanotype' ? 'nebula' : 'editorial');
+    // The scene is WebGL, which axe does not read; its page's text still is.
+    await stubControlCenterScene(page);
     await page.goto('/');
     await expect(page.locator('.drafting')).toHaveClass(new RegExp(print));
     await scan(page);

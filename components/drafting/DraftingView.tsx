@@ -4,6 +4,7 @@ import { controlCenterFor } from '@/lib/control-center';
 import type { Portfolio } from '@/lib/types';
 import { AnchorAlign } from './AnchorAlign';
 import { CapabilitySchedule } from './CapabilitySchedule';
+import { ControlCenterHero } from './ControlCenterHero';
 import { Contact } from './Contact';
 import { Credentials } from './Credentials';
 import { Evidence } from './Evidence';
@@ -35,13 +36,27 @@ export function DraftingView({
   const now = new Date();
   const currentMonth = now.getUTCFullYear() * 12 + now.getUTCMonth();
 
+  // When this portfolio has a 3D control center, the page opens on it. Her
+  // name, current role and CV come from the record, so the scene follows it.
+  const controlCenter = controlCenterFor(username);
+  const current = portfolio.experiences.find((experience) => experience.current) ?? portfolio.experiences[0];
+  const controlCenterSrc = controlCenter
+    ? `${controlCenter}?${new URLSearchParams({
+        embed: '1',
+        name: profile.name,
+        role: current ? `${current.role} · ${current.company}` : profile.title,
+        place: profile.location,
+        cv: resumeHref,
+      })}`
+    : null;
+
   return (
     <PortfolioThemeProvider
       theme={portfolio.theme ?? 'editorial'}
       layout="exploded"
       className={draftingFontVariables}
     >
-      <DrawingRuntime techFamily={techFont.style.fontFamily}>
+      <DrawingRuntime techFamily={techFont.style.fontFamily} after={controlCenterSrc ? 'control-center' : undefined}>
         <SheetHeader
           name={profile.name}
           resumeHref={resumeHref}
@@ -50,14 +65,15 @@ export function DraftingView({
           hasExperience={portfolio.experiences.length > 0}
           hasSkills={portfolio.skillCategories.length > 0}
           hasCredentials={portfolio.certifications.length + portfolio.education.length > 0}
+          darkOver={controlCenterSrc ? 'control-center' : undefined}
         />
         <main id="drafting-main">
+          {controlCenterSrc ? <ControlCenterHero src={controlCenterSrc} name={profile.name} /> : null}
           <Hero
             profile={profile}
             projects={portfolio.projects}
             experiences={portfolio.experiences}
             resumeHref={resumeHref}
-            controlCenterHref={controlCenterFor(username)}
           />
           <Evidence stats={portfolio.stats} />
           <Work projects={portfolio.projects} experiences={portfolio.experiences} />
