@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test';
 
+import { stubControlCenterScene } from './helpers';
 import { E2E_OWNER } from './owner';
 
 /**
@@ -9,6 +10,10 @@ import { E2E_OWNER } from './owner';
  */
 
 test.skip(({ isMobile }) => isMobile, 'Admin behaviour does not depend on the viewport.');
+
+test.beforeEach(async ({ page }) => {
+  await stubControlCenterScene(page);
+});
 
 async function signIn(request: APIRequestContext) {
   const response = await request.post('/api/auth/login', { data: E2E_OWNER });

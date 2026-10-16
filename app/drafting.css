@@ -33,7 +33,10 @@
     color 0.45s ease;
 }
 
-.drafting.cyanotype {
+/* .d-night puts one part of a day page in the night print: the header while
+   it sits over the 3D control center. */
+.drafting.cyanotype,
+.drafting .d-night {
   --d-film: 15 42 74; /* #0F2A4A Prussian blue */
   --d-film-2: 20 52 89; /* #143459 */
   --d-ink: 238 242 247; /* #EEF2F7 white line */
@@ -41,6 +44,10 @@
   --d-signal: 255 154 82; /* #FF9A52 */
 
   color-scheme: dark;
+}
+
+.drafting .d-night {
+  color: rgb(var(--d-ink));
 }
 
 .drafting ::selection {

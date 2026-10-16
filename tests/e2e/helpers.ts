@@ -22,3 +22,24 @@ export async function disableSmoothScroll(page: Page) {
 }
 
 export const isPhone = (projectName: string) => projectName === 'phone';
+
+/**
+ * Serves an empty scene to the 3D control center. Tests that are not about it
+ * use this: in the test browser's software GPU its shaders take seconds to
+ * compile on the page's main thread, which only makes other tests slow and
+ * flaky. The control center's own tests run the real scene.
+ */
+export async function stubControlCenterScene(page: Page) {
+  await page.route('**/control-center/scene.js', (route) =>
+    route.fulfill({ contentType: 'application/javascript', body: 'export {};' }),
+  );
+}
+
+/**
+ * Scrolls past the 3D control center that opens the page, as a visitor does
+ * to reach the drawings. Out of view it stops drawing, so it no longer shares
+ * the test browser's software GPU with them.
+ */
+export async function scrollPastControlCenter(page: Page) {
+  await page.evaluate(() => document.getElementById('top')?.scrollIntoView({ block: 'start' }));
+}

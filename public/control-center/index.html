@@ -34,7 +34,7 @@
   .name { margin: 14px 0 0; font-size: 50px; font-weight: 600; letter-spacing: 0.035em; line-height: 0.95; font-stretch: 92%;
           background: linear-gradient(180deg, #ffffff 0%, #cfdcf0 100%); -webkit-background-clip: text; background-clip: text; color: transparent;
           text-shadow: 0 0 28px rgba(120, 190, 255, 0.18); }
-  .role { margin-top: 14px; font-size: 12.5px; color: #c4d2e6; }
+  .role { margin-top: 14px; max-width: 390px; font-size: 12.5px; line-height: 1.8; color: #c4d2e6; }
   .role b { color: #ffb072; font-weight: 500; }
   .rule { margin-top: 18px; width: 300px; height: 1px; background: linear-gradient(90deg, rgba(140, 200, 255, 0.7), rgba(140, 200, 255, 0)); }
   .status { position: absolute; top: 46px; right: 56px; text-align: right; font-size: 10.5px; color: #93a6c2; line-height: 2.1; }
@@ -50,6 +50,22 @@
               font: 400 13px/1.5 'Instrument Sans', Inter, sans-serif; text-align: center; color: #dbe7f6; background: rgba(8, 16, 30, 0.75);
               border: 1px solid rgba(150, 200, 255, 0.3); border-radius: 12px; }
   .no-webgl .fallback { display: block; }
+  /* Embedded as the portfolio's first screen: under its 64px header, with the
+     way into the page at the bottom instead of a way back. */
+  .foot { display: none; }
+  .embed .back, .embed .hud .note { display: none; }
+  .embed .ident, .embed .status { top: 92px; }
+  .embed .tl, .embed .tr { top: 80px; }
+  .embed .foot { display: flex; flex-direction: column; align-items: center; gap: 12px; position: fixed; left: 0; right: 0; bottom: 30px; padding: 0 16px; }
+  .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  .actions a { display: inline-flex; align-items: center; gap: 8px; padding: 11px 18px; border-radius: 999px; text-decoration: none;
+               font: 500 11px 'Martian Mono', 'DejaVu Sans Mono', monospace; letter-spacing: 0.14em; text-transform: uppercase;
+               color: #e6eef9; border: 1px solid rgba(150, 200, 255, 0.4); background: rgba(8, 16, 30, 0.6); backdrop-filter: blur(8px); }
+  .actions a.primary { color: #08111f; background: #e9f3ff; border-color: #e9f3ff; }
+  .actions a:hover { border-color: rgba(170, 220, 255, 0.95); }
+  .actions a.primary:hover { background: #ffffff; }
+  .actions a:focus-visible { outline: 2px solid #ffa04f; outline-offset: 3px; }
+  .foot .note { position: static; transform: none; white-space: normal; text-align: center; color: #8b9bb4; }
   @media (max-width: 760px) {
     .corner { width: 18px; height: 18px; }
     .tl, .tr { top: 12px; } .bl, .br { bottom: 12px; } .tl, .bl { left: 12px; } .tr, .br { right: 12px; }
@@ -61,6 +77,12 @@
     .status { display: none; }
     .note { top: auto; bottom: 18px; white-space: normal; width: 80vw; font-size: 8px; }
     .back { left: 24px; bottom: 56px; padding: 9px 14px; font-size: 10px; }
+    .embed .ident { top: 80px; }
+    .embed .tl, .embed .tr { top: 72px; }
+    .embed .foot { bottom: 16px; gap: 8px; }
+    .actions { gap: 8px; }
+    .actions a { padding: 9px 13px; font-size: 9.5px; }
+    .actions a.wide { display: none; }
   }
 </style>
 <script type="importmap">{ "imports": { "three": "/control-center/lib/three.module.js", "three/addons/": "/control-center/lib/jsm/" } }</script>
@@ -89,7 +111,83 @@
   <div class="note mono">Concept view · figures as reported in her CV · module visuals are illustrative</div>
 </div>
 <a class="back" href="/">← Back to the portfolio</a>
+<div class="foot">
+  <nav class="actions" aria-label="Portfolio">
+    <a class="primary" href="/#work" data-section="work">View the work ↓</a>
+    <a href="/api/resume" data-cv download target="_parent">Download CV</a>
+    <a href="/#contact" data-section="contact">Contact</a>
+    <a class="wide" href="/control-center" target="_parent">Full screen ⤢</a>
+  </nav>
+  <p class="note mono">Concept view · figures as reported in her CV · module visuals are illustrative</p>
+</div>
 <p class="fallback" role="status">This browser can't draw the 3D view, so this is a still of it. Everything it shows is on the portfolio itself.</p>
-<script type="module" src="/control-center/scene.js"></script>
+<script>
+  (() => {
+    const params = new URLSearchParams(location.search);
+    const embed = params.has('embed');
+    if (embed) document.documentElement.classList.add('embed');
+
+    // Text from the portfolio record, when the page is framed by it.
+    const name = params.get('name');
+    const role = params.get('role');
+    const place = params.get('place');
+    if (name) {
+      const words = name.toUpperCase().split(/\s+/);
+      document.querySelector('.name').replaceChildren(...words.flatMap((word, i) => (i ? [document.createElement('br'), word] : [word])));
+    }
+    if (role || place) {
+      const parts = [role, place].filter(Boolean).join(' · ').split(' · ');
+      document.querySelector('.role').replaceChildren(...parts.flatMap((part, i) => {
+        if (!i) return [part];
+        const dot = document.createElement('b');
+        dot.textContent = ' · ';
+        return [dot, part];
+      }));
+    }
+    if (name || role) {
+      document.querySelector('main.sr-only h1').textContent = [name, role, place].filter(Boolean).join(', ');
+    }
+    // Only a path on this site, or an https address, is accepted as the CV link.
+    const cv = params.get('cv');
+    if (cv && (/^\/(?!\/)/.test(cv) || /^https:\/\//.test(cv))) document.querySelector('[data-cv]').href = cv;
+
+    // The section buttons scroll the portfolio around this frame.
+    document.querySelectorAll('[data-section]').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        let host = null;
+        try { host = window.parent !== window ? window.parent : null; } catch { host = null; }
+        if (!host || !host.document.getElementById(link.dataset.section)) return;
+        event.preventDefault();
+        host.location.hash = `#${link.dataset.section}`;
+      });
+    });
+  })();
+</script>
+<script type="module">
+  const embed = new URLSearchParams(location.search).has('embed');
+  const connection = navigator.connection;
+  // Data saver or a low-memory device keeps the still, as the portfolio's
+  // own drawings do.
+  const lite = (connection && connection.saveData) || (navigator.deviceMemory && navigator.deviceMemory <= 2);
+  const start = () => import('/control-center/scene.js');
+  const later = () => {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(start, { timeout: 2500 });
+    else setTimeout(start, 600);
+  };
+  if (lite) document.body.classList.add('lite');
+  else if (!embed) start();
+  // Framed by the portfolio: build the scene only once it is in view, after
+  // the page around it has painted. A visitor who lands further down the
+  // page, or jumps there, never pays for it.
+  else if ('IntersectionObserver' in window) {
+    const watch = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.intersectionRatio >= 0.15)) {
+        watch.disconnect();
+        later();
+      }
+    }, { threshold: [0, 0.15, 0.5] });
+    watch.observe(document.body);
+  } else later();
+</script>
 </body>
 </html>

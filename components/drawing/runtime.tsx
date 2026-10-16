@@ -86,9 +86,18 @@ function maxPixelRatio(): number {
 export function DrawingRuntime({
   children,
   techFamily,
+  after,
 }: {
   children: React.ReactNode;
   techFamily: string;
+  /**
+   * The id of a section with its own 3D scene at the top of the page. The
+   * canvas waits until less than 15% of that section is in view, where its
+   * scene pauses, so the two never draw at once; until then the posters stand
+   * in. A jump to a section leaves a sliver of it under the header, so "out
+   * of view" cannot mean entirely gone.
+   */
+  after?: string;
 }) {
   const theme = usePortfolioTheme();
   const reduced = usePrefersReducedMotion();
@@ -111,15 +120,45 @@ export function DrawingRuntime({
       }
     };
 
-    if (document.readyState === 'complete') start();
-    else window.addEventListener('load', start, { once: true });
+    // Start once the page has loaded and, when another scene opens the page,
+    // once it has been scrolled past.
+    let loaded = document.readyState === 'complete';
+    let clear = !after;
+    let started = false;
+    const maybeStart = () => {
+      if (started || !loaded || !clear) return;
+      started = true;
+      start();
+    };
+    const onLoad = () => {
+      loaded = true;
+      maybeStart();
+    };
+    const scene = after ? document.getElementById(after) : null;
+    const observer = scene
+      ? new IntersectionObserver(
+          (entries) => {
+            if (entries.some((entry) => entry.intersectionRatio < 0.15)) {
+              clear = true;
+              observer?.disconnect();
+              maybeStart();
+            }
+          },
+          { threshold: [0, 0.15] },
+        )
+      : null;
+    if (scene) observer?.observe(scene);
+    else clear = true;
+    if (!loaded) window.addEventListener('load', onLoad, { once: true });
+    maybeStart();
 
     return () => {
-      window.removeEventListener('load', start);
+      observer?.disconnect();
+      window.removeEventListener('load', onLoad);
       if (idle && hasIdle) window.cancelIdleCallback(idle);
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [after]);
 
   const value = React.useMemo<RuntimeState>(
     () => ({
