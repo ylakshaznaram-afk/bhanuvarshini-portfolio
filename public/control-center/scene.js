@@ -1463,14 +1463,13 @@ const tmpQ = new THREE.Quaternion();
 function update(t) {
   for (const fn of updaters) fn(t);
   // A plate is redrawn and uploaded only when it changes: the charts once
-  // they have grown in, never again. The one that moves all the time does so
-  // on every other frame in the lighter pipeline, 15 times a second: the gap
-  // sits between one frame and two, so timing jitter cannot decide it.
+  // they have grown in, never again. The one that moves all the time is
+  // redrawn on every other frame in the lighter pipeline (15 times a second
+  // at 30): counted in frames, so frame timing never decides it.
   for (const d of dynamicPlates) {
     const p = d.progress(t);
-    if (d.live ? LITE && t - d.drawnAt < 0.05 : p === d.drawn) continue;
+    if (d.live ? LITE && (d.frames = (d.frames ?? 0) + 1) % 2 === 0 : p === d.drawn) continue;
     d.drawn = p;
-    d.drawnAt = t;
     const { ctx, tex, draw, w, h } = d.mesh.userData;
     draw(ctx, w, h, p, t);
     tex.needsUpdate = true;
@@ -1648,16 +1647,24 @@ if (!RENDER) {
   // If the GPU drops the context, the still comes back in place of the scene
   // until the browser restores it. three re-uploads textures and buffers on
   // its own; the environment map was drawn on the GPU, so it is drawn again.
-  let lost = false;
+  // Every shader is compiled again, off the main thread where the browser
+  // can, before the scene replaces the still, as it was at startup.
+  let lost = false, losses = 0;
   renderer.domElement.addEventListener('webglcontextlost', () => {
     lost = true;
+    losses += 1;
     lastDrawn = 0;
     document.body.classList.remove('ready');
   });
   renderer.domElement.addEventListener('webglcontextrestored', () => {
+    const loss = losses;
     scene.environment = studioEnvironment();
-    lost = false;
-    dirty = true;
+    renderer.compileAsync(scene, camera).then(() => {
+      // Lost again while compiling: wait for the next restore.
+      if (loss !== losses || renderer.getContext().isContextLost()) return;
+      lost = false;
+      dirty = true;
+    }).catch(() => {}); // the still stays
   });
   if ('IntersectionObserver' in window) {
     // Below 15% in view counts as scrolled away: the portfolio's own drawings
