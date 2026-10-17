@@ -119,8 +119,8 @@ export function PortfolioThemeProvider({
       <div
         className={cn(
           layout === 'exploded'
-            ? // Night is printed as a cyanotype, day as a whiteprint.
-              cn('drafting min-h-screen', theme === 'nebula' ? 'cyanotype' : 'whiteprint')
+            ? // One print: the control center's.
+              'drafting min-h-screen'
             : cn('folio min-h-screen', theme === 'nebula' && 'nebula'),
           className,
         )}

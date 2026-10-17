@@ -271,7 +271,7 @@ function Scene({
 
   const materials = React.useMemo(
     () => ({
-      base: faceMaterial(palette.ground, palette.ink, FACE_INK),
+      base: faceMaterial(palette.ground, palette.ink, palette.faces ?? FACE_INK),
       active: faceMaterial(palette.ground, palette.signal, FACE_SIGNAL),
       dim: faceMaterial(palette.ground, palette.ink, DIM_SHARE),
     }),
@@ -304,7 +304,7 @@ function Scene({
       if (cancelled) return;
       for (const balloon of assembly.balloons) {
         const label = assembly.padNumbers ? String(balloon.n).padStart(2, '0') : String(balloon.n);
-        made.set(`${balloon.n}:off`, balloonTexture(label, palette.ground, palette.ink, palette.ink, techFamily));
+        made.set(`${balloon.n}:off`, balloonTexture(label, palette.ground, palette.ink, palette.text ?? palette.ink, techFamily));
         made.set(`${balloon.n}:on`, balloonTexture(label, palette.signal, palette.signal, palette.ground, techFamily));
       }
       setTextures(made);

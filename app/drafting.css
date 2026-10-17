@@ -1,53 +1,46 @@
 /*
- * The exploded-view design: a portfolio drawn as a set of engineering sheets.
+ * The exploded-view design: the portfolio as one control room, in the look of
+ * the 3D control center that opens it.
  *
  * Everything is scoped under `.drafting`, which only the exploded layout's
  * wrapper carries, so none of it can reach the classic design or the admin.
- * Day is printed as a whiteprint (navy ink on drafting film), night as a
- * cyanotype (white line on Prussian blue). Colours are RGB channels so
- * Tailwind's opacity modifiers work on them: `border-d-ink/20`.
+ * One print: light lines and hologram cyan on a near-black ground, amber for
+ * the part under discussion. Colours are RGB channels so Tailwind's opacity
+ * modifiers work on them: `border-d-cyan/20`.
  *
- * Measured contrast, text on its ground:
- *   whiteprint  ink 13.2:1  ink-2 6.5:1  signal 5.0:1   (on film-2: 12.1, 6.0, 4.6)
- *   cyanotype   ink 12.9:1  ink-2 7.2:1  signal 6.9:1   (on film-2: 11.2, 6.3, 6.0)
+ * Measured contrast, text on its ground (#040810; on a panel, #0B1425):
+ *   ink 17.6:1 (16.2)   ink-2 8.5:1 (7.8)   cyan 12.0:1 (11.0)   signal 9.9:1 (9.1)
  */
 
 .drafting {
-  --d-film: 241 242 238; /* #F1F2EE drafting film */
-  --d-film-2: 231 233 227; /* #E7E9E3 a sheet laid over it */
-  --d-ink: 19 40 69; /* #132845 navy ink */
-  --d-ink-2: 74 87 110; /* #4A576E pencil */
-  --d-signal: 185 61 11; /* #B93D0B the part under discussion */
+  --d-film: 4 8 16; /* #040810 the control room */
+  --d-film-2: 11 20 37; /* #0B1425 a glass panel's ground */
+  --d-ink: 234 241 250; /* #EAF1FA light */
+  --d-ink-2: 150 170 198; /* #96AAC6 secondary */
+  --d-signal: 255 160 79; /* #FFA04F the part under discussion */
+  --d-cyan: 92 214 255; /* #5CD6FF hologram line */
   --d-header-h: 64px;
 
-  color-scheme: light;
+  color-scheme: dark;
   background-color: rgb(var(--d-film));
+  /* The control room: a cyan glow from above and the scene's floor grid,
+     faint enough to sit behind running text. */
+  background-image:
+    radial-gradient(1400px 700px at 50% -260px, rgb(var(--d-cyan) / 0.09), transparent 70%),
+    radial-gradient(900px 600px at 100% 45%, rgb(var(--d-signal) / 0.035), transparent 70%),
+    linear-gradient(to right, rgb(var(--d-cyan) / 0.032) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--d-cyan) / 0.032) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    56px 56px,
+    56px 56px;
   color: rgb(var(--d-ink));
   font-family: var(--font-display), 'Helvetica Neue', Arial, sans-serif;
   font-size: 17px;
   line-height: 1.6;
   font-feature-settings: 'kern' 1;
   -webkit-font-smoothing: antialiased;
-  transition:
-    background-color 0.45s ease,
-    color 0.45s ease;
-}
-
-/* .d-night puts one part of a day page in the night print: the header while
-   it sits over the 3D control center. */
-.drafting.cyanotype,
-.drafting .d-night {
-  --d-film: 15 42 74; /* #0F2A4A Prussian blue */
-  --d-film-2: 20 52 89; /* #143459 */
-  --d-ink: 238 242 247; /* #EEF2F7 white line */
-  --d-ink-2: 168 184 205; /* #A8B8CD */
-  --d-signal: 255 154 82; /* #FF9A52 */
-
-  color-scheme: dark;
-}
-
-.drafting .d-night {
-  color: rgb(var(--d-ink));
 }
 
 .drafting ::selection {
@@ -99,42 +92,51 @@
 
 /* ---------- controls ---------- */
 
+/* Buttons are the control center's pills: light for the main action, glass
+   with a cyan edge for the rest. */
 .drafting .d-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.55rem;
+  gap: 0.6rem;
   min-height: 46px;
-  padding: 0 1.15rem;
-  border: 1.5px solid rgb(var(--d-ink));
+  padding: 0 1.3rem;
+  border: 1px solid rgb(var(--d-ink));
+  border-radius: 999px;
   background: rgb(var(--d-ink));
   color: rgb(var(--d-film));
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: 0.005em;
+  font-family: var(--font-tech), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+  font-stretch: 87.5%;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   line-height: 1;
+  text-transform: uppercase;
   white-space: nowrap;
   transition:
     background-color 0.2s ease,
     border-color 0.2s ease,
-    color 0.2s ease;
+    color 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .drafting .d-btn:hover {
-  background: rgb(var(--d-signal));
-  border-color: rgb(var(--d-signal));
-  color: rgb(var(--d-film));
+  background: #ffffff;
+  border-color: #ffffff;
+  box-shadow: 0 0 26px rgb(var(--d-cyan) / 0.35);
 }
 
 .drafting .d-btn.is-outline {
-  background: transparent;
+  border-color: rgb(var(--d-cyan) / 0.45);
+  background: rgb(var(--d-film-2) / 0.6);
   color: rgb(var(--d-ink));
+  backdrop-filter: blur(8px);
 }
 
 .drafting .d-btn.is-outline:hover {
-  background: transparent;
-  border-color: rgb(var(--d-signal));
-  color: rgb(var(--d-signal));
+  border-color: rgb(var(--d-cyan));
+  color: #ffffff;
+  box-shadow: 0 0 22px rgb(var(--d-cyan) / 0.25);
 }
 
 .drafting .d-btn:disabled {
@@ -146,14 +148,14 @@
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.28em;
-  text-decoration-color: rgb(var(--d-ink) / 0.35);
+  text-decoration-color: rgb(var(--d-cyan) / 0.45);
   transition:
     color 0.2s ease,
     text-decoration-color 0.2s ease;
 }
 
 .drafting .d-link:hover {
-  color: rgb(var(--d-signal));
+  color: rgb(var(--d-cyan));
   text-decoration-color: currentColor;
 }
 
@@ -165,14 +167,14 @@
 
 /* ---------- surfaces ---------- */
 
-/* Drafting film's printed grid: minor every 24px, major every 120px. Used only
-   behind drawings, never behind running text. */
+/* The scene's floor grid, stronger: behind drawings. Minor every 24px, major
+   every 120px. */
 .drafting .d-grid-paper {
   background-image:
-    linear-gradient(to right, rgb(var(--d-ink) / 0.075) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(var(--d-ink) / 0.075) 1px, transparent 1px),
-    linear-gradient(to right, rgb(var(--d-ink) / 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(var(--d-ink) / 0.035) 1px, transparent 1px);
+    linear-gradient(to right, rgb(var(--d-cyan) / 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--d-cyan) / 0.1) 1px, transparent 1px),
+    linear-gradient(to right, rgb(var(--d-cyan) / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(var(--d-cyan) / 0.04) 1px, transparent 1px);
   background-size:
     120px 120px,
     120px 120px,
@@ -181,17 +183,62 @@
   background-position: -1px -1px;
 }
 
-/* Registration ticks in the corners of a drawing area. The element sets its
-   own positioning (relative or sticky): a position here would out-rank a
-   utility class such as lg:sticky. */
+/* A glass panel, as the control center's cards. */
+.drafting .d-panel {
+  border: 1px solid rgb(var(--d-cyan) / 0.16);
+  border-radius: 18px;
+  background: linear-gradient(160deg, rgb(var(--d-film-2) / 0.9), rgb(var(--d-film-2) / 0.55));
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.05),
+    0 40px 80px -48px rgb(0 0 0 / 0.85);
+}
+
+/* The control center's HUD kicker: a glowing dot and cyan mono capitals. */
+.drafting .d-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-tech), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-stretch: 87.5%;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  line-height: 1.5;
+  text-transform: uppercase;
+  color: rgb(var(--d-cyan));
+}
+.drafting .d-kicker::before {
+  content: '';
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgb(var(--d-cyan));
+  box-shadow: 0 0 10px 2px rgb(var(--d-cyan) / 0.75);
+}
+
+/* The rule under a heading, fading out like the control center's. */
+.drafting .d-rule {
+  height: 1px;
+  background: linear-gradient(90deg, rgb(var(--d-cyan) / 0.75), rgb(var(--d-cyan) / 0));
+}
+
+/* Light that glows a little: big numerals and headline figures. */
+.drafting .d-glow {
+  text-shadow: 0 0 28px rgb(var(--d-cyan) / 0.35);
+}
+
+/* HUD corner brackets on a panel or drawing area. The element sets its own
+   positioning (relative or sticky): a position here would out-rank a utility
+   class such as lg:sticky. */
 .drafting .d-ticks::before,
 .drafting .d-ticks::after {
   content: '';
   position: absolute;
-  width: 14px;
-  height: 14px;
+  width: 18px;
+  height: 18px;
   pointer-events: none;
-  border-color: rgb(var(--d-ink) / 0.55);
+  border-color: rgb(var(--d-cyan) / 0.65);
   border-style: solid;
 }
 
@@ -207,35 +254,42 @@
   border-width: 0 1.5px 1.5px 0;
 }
 
-/* ---------- form fields: ruled lines, like a title block ---------- */
+/* ---------- form fields: glass, with a cyan edge in focus ---------- */
 
 .drafting .d-field {
   display: block;
   width: 100%;
   min-height: 46px;
-  padding: 0.55rem 0 0.6rem;
-  border: 0;
-  border-bottom: 1.5px solid rgb(var(--d-ink) / 0.45);
-  border-radius: 0;
-  background: transparent;
+  padding: 0.7rem 0.95rem;
+  border: 1px solid rgb(var(--d-cyan) / 0.24);
+  border-radius: 12px;
+  background: rgb(var(--d-film-2) / 0.7);
   color: rgb(var(--d-ink));
   font: inherit;
   font-size: 16px;
-  transition: border-color 0.2s ease;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.drafting .d-field::placeholder {
+  color: rgb(var(--d-ink-2) / 0.8);
 }
 
 .drafting .d-field:focus {
   outline: none;
-  border-bottom-color: rgb(var(--d-signal));
+  border-color: rgb(var(--d-cyan));
+  box-shadow: 0 0 0 3px rgb(var(--d-cyan) / 0.18);
 }
 
 .drafting .d-field:focus-visible {
   outline: none;
-  box-shadow: 0 1.5px 0 0 rgb(var(--d-signal));
+  border-color: rgb(var(--d-cyan));
+  box-shadow: 0 0 0 3px rgb(var(--d-cyan) / 0.18);
 }
 
 .drafting .d-field[aria-invalid='true'] {
-  border-bottom-color: rgb(var(--d-signal));
+  border-color: rgb(var(--d-signal));
 }
 
 /* Anchored sections land below the fixed header. */
@@ -252,10 +306,11 @@
 
 /* ---------- SVG drawings (the poster renderer) ---------- */
 
-/* Faces are shaded by orientation, not lit: ink mixed into the ground. These
-   shares match FACE_INK in components/drawing/palette.ts. */
+/* Hologram lines on tinted glass. Faces are shaded by orientation, not lit:
+   cyan mixed into the ground. These shares match the hologram print in
+   components/drawing/palette.ts. */
 .drafting .d-svg polygon {
-  stroke: rgb(var(--d-ink));
+  stroke: rgb(var(--d-cyan));
   stroke-width: 1.1;
   stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
@@ -264,13 +319,13 @@
     stroke 0.25s ease;
 }
 .drafting .d-svg .f-top {
-  fill: color-mix(in srgb, rgb(var(--d-ink)) 3.5%, rgb(var(--d-film)));
+  fill: color-mix(in srgb, rgb(var(--d-cyan)) 7%, rgb(var(--d-film)));
 }
 .drafting .d-svg .f-front {
-  fill: color-mix(in srgb, rgb(var(--d-ink)) 8.5%, rgb(var(--d-film)));
+  fill: color-mix(in srgb, rgb(var(--d-cyan)) 12%, rgb(var(--d-film)));
 }
 .drafting .d-svg .f-side {
-  fill: color-mix(in srgb, rgb(var(--d-ink)) 14%, rgb(var(--d-film)));
+  fill: color-mix(in srgb, rgb(var(--d-cyan)) 18%, rgb(var(--d-film)));
 }
 
 .drafting .d-svg .is-active polygon {
@@ -278,30 +333,30 @@
   stroke-width: 1.6;
 }
 .drafting .d-svg .is-active .f-top {
-  fill: color-mix(in srgb, rgb(var(--d-signal)) 10%, rgb(var(--d-film)));
+  fill: color-mix(in srgb, rgb(var(--d-signal)) 12%, rgb(var(--d-film)));
 }
 .drafting .d-svg .is-active .f-front {
-  fill: color-mix(in srgb, rgb(var(--d-signal)) 20%, rgb(var(--d-film)));
+  fill: color-mix(in srgb, rgb(var(--d-signal)) 22%, rgb(var(--d-film)));
 }
 .drafting .d-svg .is-active .f-side {
-  fill: color-mix(in srgb, rgb(var(--d-signal)) 30%, rgb(var(--d-film)));
+  fill: color-mix(in srgb, rgb(var(--d-signal)) 32%, rgb(var(--d-film)));
 }
 
 .drafting .d-svg .is-dim polygon {
-  stroke: color-mix(in srgb, rgb(var(--d-ink)) 45%, rgb(var(--d-film)));
+  stroke: color-mix(in srgb, rgb(var(--d-cyan)) 40%, rgb(var(--d-film)));
 }
 .drafting .d-svg .is-dim .f-top {
-  fill: color-mix(in srgb, rgb(var(--d-ink)) 2%, rgb(var(--d-film)));
+  fill: color-mix(in srgb, rgb(var(--d-cyan)) 3%, rgb(var(--d-film)));
 }
 .drafting .d-svg .is-dim .f-front {
-  fill: color-mix(in srgb, rgb(var(--d-ink)) 4.5%, rgb(var(--d-film)));
+  fill: color-mix(in srgb, rgb(var(--d-cyan)) 5%, rgb(var(--d-film)));
 }
 .drafting .d-svg .is-dim .f-side {
-  fill: color-mix(in srgb, rgb(var(--d-ink)) 7.5%, rgb(var(--d-film)));
+  fill: color-mix(in srgb, rgb(var(--d-cyan)) 8%, rgb(var(--d-film)));
 }
 
 .drafting .d-svg .d-svg-link {
-  stroke: rgb(var(--d-ink-2));
+  stroke: rgb(var(--d-cyan) / 0.6);
   stroke-width: 1;
   stroke-dasharray: 3 3;
   vector-effect: non-scaling-stroke;
@@ -309,17 +364,17 @@
 
 .drafting .d-svg-balloon polyline {
   fill: none;
-  stroke: rgb(var(--d-ink) / 0.75);
+  stroke: rgb(var(--d-cyan) / 0.75);
   stroke-width: 0.9;
   vector-effect: non-scaling-stroke;
 }
 .drafting .d-svg-balloon .dot {
-  fill: rgb(var(--d-ink));
+  fill: rgb(var(--d-cyan));
   stroke: none;
 }
 .drafting .d-svg-balloon circle:not(.dot) {
   fill: rgb(var(--d-film));
-  stroke: rgb(var(--d-ink));
+  stroke: rgb(var(--d-cyan));
   stroke-width: 1.1;
   vector-effect: non-scaling-stroke;
 }

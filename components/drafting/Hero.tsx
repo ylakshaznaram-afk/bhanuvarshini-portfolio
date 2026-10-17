@@ -16,6 +16,10 @@ import { sheetId } from './sheet-id';
  *
  * Each layer is a separate project. The drawing never presents them as one
  * system she built, and nothing claims they were connected.
+ *
+ * Set as the control center's profile console, so the 3D screen above runs
+ * straight on into it: a glowing status, the name lit, HUD chips, and the
+ * drawing on a glass screen inside corner brackets.
  */
 export function Hero({
   profile,
@@ -72,21 +76,33 @@ export function Hero({
       ),
     },
   ].filter(Boolean) as Array<{ label: string; value: React.ReactNode }>;
+  // The title block's last row: its cells carry no hairline below them.
+  const lastRow = titleBlock.length % 2 === 0 ? titleBlock.length - 2 : titleBlock.length - 1;
 
   return (
     <section id="top" aria-labelledby="hero-name" className="relative pt-16">
-      <div className="mx-auto grid max-w-[1440px] gap-x-12 gap-y-14 px-4 pb-16 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-12 lg:px-12 lg:pb-24 lg:pt-20">
+      {/* Where the 3D screen hands over: a cyan horizon and its glow, and the
+          scene's corner brackets framing this screen too. */}
+      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0">
+        <div className="h-px bg-[linear-gradient(90deg,transparent,rgb(var(--d-cyan)/0.5)_30%,rgb(var(--d-cyan)/0.5)_70%,transparent)]" />
+        <div className="h-56 bg-[radial-gradient(50%_100%_at_50%_0%,rgb(var(--d-cyan)/0.09),transparent)]" />
+      </div>
+      <span aria-hidden className="pointer-events-none absolute left-[22px] top-6 hidden h-[34px] w-[34px] border-l-[1.5px] border-t-[1.5px] border-d-cyan/45 lg:block" />
+      <span aria-hidden className="pointer-events-none absolute right-[22px] top-6 hidden h-[34px] w-[34px] border-r-[1.5px] border-t-[1.5px] border-d-cyan/45 lg:block" />
+      <span aria-hidden className="pointer-events-none absolute bottom-6 left-[22px] hidden h-[34px] w-[34px] border-b-[1.5px] border-l-[1.5px] border-d-cyan/45 lg:block" />
+      <span aria-hidden className="pointer-events-none absolute bottom-6 right-[22px] hidden h-[34px] w-[34px] border-b-[1.5px] border-r-[1.5px] border-d-cyan/45 lg:block" />
+
+      <div className="relative mx-auto grid max-w-[1440px] gap-x-12 gap-y-14 px-4 pb-16 pt-10 sm:px-8 sm:pt-16 lg:grid-cols-12 lg:px-12 lg:pb-24 lg:pt-20">
         <div className="min-w-0 lg:col-span-6 xl:col-span-6">
           {profile.availability ? (
-            <p className="d-label flex items-center gap-2.5 !text-d-ink">
-              <span aria-hidden className="h-2 w-2 shrink-0 bg-d-signal" />
+            <p className="d-kicker rounded-2xl border border-d-cyan/25 bg-d-film-2/70 py-2 pl-3.5 pr-4 shadow-[0_0_28px_-8px_rgb(var(--d-cyan)/0.45)] motion-safe:before:animate-pulse sm:rounded-full">
               {profile.availability}
             </p>
           ) : null}
 
           <h1
             id="hero-name"
-            className="d-display mt-6 text-[clamp(3.4rem,8.2vw,7.6rem)] [overflow-wrap:anywhere]"
+            className="d-display d-glow mt-7 text-[clamp(3.4rem,8.2vw,7.6rem)] text-d-ink [overflow-wrap:anywhere]"
           >
             {profile.name.split(/\s+/).map((part, index) => (
               <span key={`${part}-${index}`} className="block">
@@ -95,23 +111,36 @@ export function Hero({
             ))}
           </h1>
 
-          <p className="d-cond mt-6 text-[clamp(1.25rem,2vw,1.6rem)] font-semibold uppercase leading-tight tracking-[0.01em]">
+          {/* Her title as the lit chip, in the scene's amber. */}
+          <p className="d-cond mt-7 inline-flex items-center gap-3 rounded-2xl border border-d-signal/45 bg-d-signal/[0.07] px-4 py-2 text-[clamp(1.05rem,1.6vw,1.3rem)] font-semibold uppercase leading-tight tracking-[0.02em] shadow-[0_0_30px_-10px_rgb(var(--d-signal)/0.7)] sm:rounded-full">
+            <span
+              aria-hidden
+              className="h-2 w-2 shrink-0 rounded-full bg-d-signal shadow-[0_0_10px_2px_rgb(var(--d-signal)/0.6)]"
+            />
             {profile.title}
           </p>
 
           {/* Her specialisms, as she lists them in the dashboard. */}
           {taglines.length ? (
-            <ul aria-label="Specialisms" className="mt-4 flex flex-wrap gap-x-6 gap-y-1.5">
+            <ul aria-label="Specialisms" className="mt-4 flex flex-wrap gap-2">
               {taglines.map((tagline, index) => (
-                <li key={`${tagline}-${index}`} className="d-label flex items-center gap-2.5 !text-d-ink">
-                  <span aria-hidden className="h-1.5 w-1.5 shrink-0 bg-d-ink" />
+                <li
+                  key={`${tagline}-${index}`}
+                  className="d-label inline-flex items-center gap-2 rounded-full border border-d-cyan/25 bg-d-cyan/[0.05] px-3 py-1.5 !text-d-ink"
+                >
+                  <span
+                    aria-hidden
+                    className="h-1.5 w-1.5 shrink-0 rounded-full bg-d-cyan shadow-[0_0_6px_1px_rgb(var(--d-cyan)/0.8)]"
+                  />
                   {tagline}
                 </li>
               ))}
             </ul>
           ) : null}
 
-          <p className="mt-5 max-w-[46ch] text-[18px] leading-[1.55] text-d-ink sm:text-[19px]">
+          <div aria-hidden className="d-rule mt-8 w-[min(320px,70%)]" />
+
+          <p className="mt-6 max-w-[46ch] text-[18px] leading-[1.55] text-d-ink sm:text-[19px]">
             {profile.summary}
           </p>
 
@@ -132,10 +161,21 @@ export function Hero({
             </a>
           </div>
 
+          {/* The title block, as a glass readout with cyan hairlines between
+              its cells and none along the panel's own edge. */}
           {titleBlock.length ? (
-            <dl className="mt-12 grid border-l border-t border-d-ink/60 sm:grid-cols-2">
-              {titleBlock.map((cell) => (
-                <div key={cell.label} className="min-w-0 border-b border-r border-d-ink/60 px-4 py-3">
+            <dl className="d-panel mt-12 grid sm:grid-cols-2">
+              {titleBlock.map((cell, index) => (
+                <div
+                  key={cell.label}
+                  className={cn(
+                    'min-w-0 border-d-cyan/15 px-5 py-4',
+                    index < titleBlock.length - 1 && 'border-b',
+                    index >= lastRow && 'sm:border-b-0',
+                    index % 2 === 0 && index < titleBlock.length - 1 && 'sm:border-r',
+                    index % 2 === 0 && index === titleBlock.length - 1 && 'sm:col-span-2',
+                  )}
+                >
                   <dt className="d-label">{cell.label}</dt>
                   <dd className="mt-1 text-[15px] leading-snug">{cell.value}</dd>
                 </div>
@@ -146,7 +186,19 @@ export function Hero({
 
         {entries.length ? (
           <div className="min-w-0 lg:col-span-6">
-            <figure className="d-ticks d-grid-paper relative border border-d-ink/20 bg-d-film-2/40 p-3 sm:p-5">
+            <figure className="d-panel d-ticks relative p-3 sm:p-5">
+              {/* The scene's floor grid, brightest under the stack and fading
+                  toward the glass's edge, with the pedestal's glow on it - as
+                  every sheet's figure has. Its own layer: the panel's
+                  background would replace the grid's. */}
+              <div
+                aria-hidden
+                className="d-grid-paper pointer-events-none absolute inset-0 rounded-[inherit] [mask-image:radial-gradient(ellipse_at_50%_45%,#000_35%,transparent_80%)]"
+              />
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-[10%] bottom-[12%] top-[28%] rounded-[50%] bg-[radial-gradient(closest-side,rgb(var(--d-cyan)/0.13),transparent)]"
+              />
               <DrawingSlot
                 assembly={assembly}
                 active={active}
@@ -158,17 +210,19 @@ export function Hero({
                 className="mx-auto max-h-[min(68vh,640px)]"
                 style={{ maxWidth: `calc(min(68vh, 640px) * ${assembly.frame.width / assembly.frame.height})` }}
               />
-              <figcaption className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-d-ink/20 pt-3">
-                <span className="d-label">Fig. 0 · Where each project sits in an LLM stack</span>
+              <figcaption className="relative mt-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 border-t border-d-cyan/15 pt-3">
+                <span className="d-kicker">Fig. 0 · Where each project sits in an LLM stack</span>
                 <span className="d-label">Select a layer to open its sheet</span>
               </figcaption>
             </figure>
 
-            <ol aria-label="Layers, top to bottom" className="mt-5 grid gap-x-6 sm:grid-cols-2">
+            {/* The legend: each number set as the drawing's balloon, filled
+                amber with its layer while it is the one under discussion. */}
+            <ol aria-label="Layers, top to bottom" className="mt-4 grid gap-2 sm:grid-cols-2">
               {[...entries].reverse().map((entry) => {
                 const on = active === entry.n;
                 return (
-                  <li key={entry.project.id} className="border-b border-d-ink/15">
+                  <li key={entry.project.id}>
                     <a
                       href={`#${sheetId(entry.n)}`}
                       onClick={(event) => {
@@ -180,15 +234,24 @@ export function Hero({
                       onFocus={() => setActive(entry.n)}
                       onBlur={() => setActive(null)}
                       className={cn(
-                        'grid grid-cols-[2.25rem_1fr] items-baseline gap-x-2 py-2.5 transition-colors',
-                        on && 'text-d-signal',
+                        'grid h-full grid-cols-[2rem_1fr] items-center gap-x-3 rounded-[12px] border px-3 py-2.5 transition-colors',
+                        on
+                          ? 'border-d-signal/50 bg-d-signal/[0.07] text-d-signal shadow-[0_0_24px_-10px_rgb(var(--d-signal)/0.8)]'
+                          : 'border-d-cyan/[0.12] bg-d-film-2/50',
                       )}
                     >
-                      <span className={cn('d-label', on && '!text-d-signal')}>
+                      <span
+                        className={cn(
+                          'd-tech grid h-8 w-8 place-items-center rounded-full border text-[11px] font-medium transition-colors',
+                          on
+                            ? 'border-d-signal bg-d-signal text-d-film shadow-[0_0_14px_rgb(var(--d-signal)/0.55)]'
+                            : 'border-d-cyan/70 bg-d-film text-d-ink',
+                        )}
+                      >
                         {String(entry.n).padStart(2, '0')}
                       </span>
                       <span className="min-w-0">
-                        <span className={cn('d-label block', on && '!text-d-signal')}>
+                        <span className={cn('d-label block', on ? '!text-d-signal' : '!text-d-cyan')}>
                           {LAYER_NAMES[entry.kind]}
                         </span>
                         <span className="block text-[15px] font-medium leading-snug">

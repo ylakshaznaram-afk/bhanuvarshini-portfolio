@@ -28,6 +28,17 @@ const MODES: Array<{ id: Mode; label: string; blurb: string }> = [
   { id: 'hybrid', label: 'Hybrid', blurb: 'Both, weighted: documents that are close and match.' },
 ];
 
+// Each mode's colour, shared by the switch, the list and the field: dense is
+// the hologram's cyan, sparse the amber, and hybrid, both at once, white
+// light. `channel` is the print's variable the canvas reads, with its value as
+// a fallback; `text` is the class the page's marks take it from (they paint
+// with currentColor).
+const TONES: Record<Mode, { channel: string; fallback: string; text: string }> = {
+  dense: { channel: '--d-cyan', fallback: '92 214 255', text: 'text-d-cyan' },
+  sparse: { channel: '--d-signal', fallback: '255 160 79', text: 'text-d-signal' },
+  hybrid: { channel: '--d-ink', fallback: '234 241 250', text: 'text-d-ink' },
+};
+
 const DOCS = 900;
 const TOP_K = 6;
 const CLUSTERS = [
@@ -211,61 +222,157 @@ export function RetrievalField({ reduced }: { reduced: boolean }) {
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.clearRect(0, 0, size.width, size.height);
 
+    // The hologram print, read from the page so the field and the page stay
+    // one palette; the fallbacks are the same values, for a field drawn
+    // before the stylesheet has applied.
     const css = getComputedStyle(wrap);
-    const ink = css.getPropertyValue('--d-ink').trim();
-    const ink2 = css.getPropertyValue('--d-ink-2').trim();
-    const signal = css.getPropertyValue('--d-signal').trim();
+    const read = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+    const ink = read('--d-ink', '234 241 250');
+    const ink2 = read('--d-ink-2', '150 170 198');
+    const cyan = read('--d-cyan', '92 214 255');
+    const film = read('--d-film', '4 8 16');
+    const tone = read(TONES[mode].channel, TONES[mode].fallback);
     const font = css.getPropertyValue('--font-tech').trim() || 'monospace';
     const rgb = (channels: string, alpha = 1) => `rgb(${channels} / ${alpha})`;
+    // Canvas shadows are measured in device pixels, not in the transform's.
+    const glow = (channels: string, blur: number, alpha = 0.9) => {
+      context.shadowColor = rgb(channels, alpha);
+      context.shadowBlur = blur * dpr;
+    };
+    const noGlow = () => {
+      context.shadowColor = 'transparent';
+      context.shadowBlur = 0;
+    };
 
     const { width, height } = size;
     const qx = query.x * width;
     const qy = query.y * height;
     const hitSet = new Set(result.hits.map((hit) => hit.index));
 
-    // Cluster names.
-    context.font = `500 10px ${font}, ui-monospace, monospace`;
-    context.fillStyle = rgb(ink2);
-    for (const cluster of CLUSTERS) {
-      context.fillText(cluster.name.toUpperCase(), cluster.x * width - 40, cluster.y * height - height * 0.17);
+    // The query's light on the floor.
+    const reach = Math.max(width, height) * 0.28;
+    const pool = context.createRadialGradient(qx, qy, 0, qx, qy, reach);
+    pool.addColorStop(0, rgb(cyan, 0.16));
+    pool.addColorStop(1, rgb(cyan, 0));
+    context.fillStyle = pool;
+    context.fillRect(0, 0, width, height);
+
+    // Range rings: where dense similarity falls to two thirds and to a half,
+    // the inverse of `score`'s dense term. Distance is measured in the unit
+    // square, so on a wide field they are ellipses. Sparse scoring ignores
+    // distance, so in that mode there are none.
+    context.lineWidth = 1;
+    if (mode !== 'sparse') {
+      context.strokeStyle = rgb(cyan, 0.2);
+      context.setLineDash([2, 5]);
+      for (const similarity of [2 / 3, 1 / 2]) {
+        const radius = (1 / similarity - 1) / 5.5;
+        context.beginPath();
+        context.ellipse(qx, qy, radius * width, radius * height, 0, 0, Math.PI * 2);
+        context.stroke();
+      }
+      context.setLineDash([]);
     }
 
+    // Cluster names, as the control center labels its modules: a lit dot and
+    // mono capitals, kept inside the field.
+    context.font = `500 10px ${font}, ui-monospace, monospace`;
+    context.letterSpacing = '0.12em';
+    for (const cluster of CLUSTERS) {
+      const label = cluster.name.toUpperCase();
+      const labelWidth = context.measureText(label).width;
+      const x = Math.min(width - labelWidth - 6, Math.max(16, cluster.x * width - 40));
+      const y = Math.max(14, cluster.y * height - height * 0.17);
+      glow(cyan, 6);
+      context.fillStyle = rgb(cyan);
+      context.beginPath();
+      context.arc(x - 8, y - 3.5, 2, 0, Math.PI * 2);
+      context.fill();
+      noGlow();
+      context.fillStyle = rgb(ink2);
+      context.fillText(label, x, y);
+    }
+    context.letterSpacing = '0px';
+
+    // The corpus: soft cyan points, brighter the better they score. Added
+    // rather than painted over, so dense clusters glow where points crowd.
+    context.globalCompositeOperation = 'lighter';
     for (let i = 0; i < DOCS; i += 1) {
       if (hitSet.has(i)) continue;
-      const alpha = 0.18 + result.scores[i] * 0.55;
-      context.fillStyle = rgb(ink, Math.min(0.85, alpha));
+      context.fillStyle = rgb(cyan, Math.min(0.8, 0.12 + result.scores[i] * 0.6));
       context.fillRect(corpus.x[i] * width - 1.25, corpus.y[i] * height - 1.25, 2.5, 2.5);
     }
+    context.globalCompositeOperation = 'source-over';
 
-    context.strokeStyle = rgb(signal, 0.7);
+    // Beams from the query to its matches, in the mode's colour, brightening
+    // toward the match.
     context.lineWidth = 1;
+    glow(tone, 6, 0.7);
     for (const hit of result.hits) {
+      const x = corpus.x[hit.index] * width;
+      const y = corpus.y[hit.index] * height;
+      const beam = context.createLinearGradient(qx, qy, x, y);
+      beam.addColorStop(0, rgb(tone, 0.15));
+      beam.addColorStop(1, rgb(tone, 0.85));
+      context.strokeStyle = beam;
       context.beginPath();
       context.moveTo(qx, qy);
-      context.lineTo(corpus.x[hit.index] * width, corpus.y[hit.index] * height);
+      context.lineTo(x, y);
       context.stroke();
     }
+    noGlow();
+
+    // The matches: a lit diamond in a ring, and its rank beside it.
+    context.font = `600 10px ${font}, ui-monospace, monospace`;
     result.hits.forEach((hit, rank) => {
       const x = corpus.x[hit.index] * width;
       const y = corpus.y[hit.index] * height;
-      context.fillStyle = rgb(signal);
-      context.fillRect(x - 3.5, y - 3.5, 7, 7);
-      context.fillStyle = rgb(signal);
-      context.font = `500 10px ${font}, ui-monospace, monospace`;
-      context.fillText(String(rank + 1), x + 6, y - 5);
+      context.strokeStyle = rgb(tone, 0.45);
+      context.beginPath();
+      context.arc(x, y, 7.5, 0, Math.PI * 2);
+      context.stroke();
+      glow(tone, 10);
+      context.fillStyle = rgb(tone);
+      context.beginPath();
+      context.moveTo(x, y - 4);
+      context.lineTo(x + 4, y);
+      context.lineTo(x, y + 4);
+      context.lineTo(x - 4, y);
+      context.closePath();
+      context.fill();
+      // The rank sits right of its match unless that would leave the field;
+      // a dark halo keeps it legible over the points.
+      glow(film, 4, 1);
+      context.fillText(String(rank + 1), x + 18 > width ? x - 16 : x + 10, Math.max(10, y - 7));
+      noGlow();
     });
 
-    // The query: a crosshair, the way a point is marked on a drawing.
-    context.strokeStyle = rgb(ink);
+    // The query: a white point in a cyan glow, ringed, with a crosshair that
+    // stops short of it, the way the control center marks its target.
+    context.strokeStyle = rgb(cyan, 0.75);
     context.lineWidth = 1.25;
     context.beginPath();
-    context.arc(qx, qy, 7, 0, Math.PI * 2);
-    context.moveTo(qx - 14, qy);
-    context.lineTo(qx + 14, qy);
-    context.moveTo(qx, qy - 14);
-    context.lineTo(qx, qy + 14);
+    for (const [dx, dy] of [
+      [1, 0],
+      [-1, 0],
+      [0, 1],
+      [0, -1],
+    ]) {
+      context.moveTo(qx + dx * 11, qy + dy * 11);
+      context.lineTo(qx + dx * 20, qy + dy * 20);
+    }
     context.stroke();
-  }, [corpus, query, result, size, theme]);
+    glow(cyan, 12);
+    context.strokeStyle = rgb(ink);
+    context.beginPath();
+    context.arc(qx, qy, 7, 0, Math.PI * 2);
+    context.stroke();
+    context.fillStyle = rgb(ink);
+    context.beginPath();
+    context.arc(qx, qy, 2.5, 0, Math.PI * 2);
+    context.fill();
+    noGlow();
+  }, [corpus, mode, query, result, size, theme]);
 
   // A short, settled summary for screen readers, not one per pointer move.
   React.useEffect(() => {
@@ -307,51 +414,96 @@ export function RetrievalField({ reduced }: { reduced: boolean }) {
   const active = MODES.find((entry) => entry.id === mode) ?? MODES[2];
 
   return (
-    <section aria-labelledby={headingId} className="grid gap-8 lg:grid-cols-12">
+    <section aria-labelledby={headingId} className="grid gap-8 lg:grid-cols-12 lg:gap-x-12">
       <div className="min-w-0 lg:col-span-5">
-        <p className="d-label">Try it · a synthetic index</p>
+        <p className="d-kicker">Try it · a synthetic index</p>
         <h4
           id={headingId}
-          className="mt-3 text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold leading-tight tracking-[-0.02em]"
+          className="d-glow mt-4 text-[clamp(1.5rem,2.6vw,2.1rem)] font-semibold leading-tight tracking-[-0.02em]"
         >
           One query, three ways to retrieve
         </h4>
-        <p className="mt-3 max-w-[48ch] leading-relaxed text-d-ink-2">
+        <div aria-hidden className="d-rule mt-5 w-full max-w-[16rem]" />
+        <p className="mt-5 max-w-[48ch] leading-relaxed text-d-ink-2">
           Nine hundred synthetic documents, clustered by topic. Place the query anywhere; its
           terms come from the topics nearest to it. Then switch modes and watch the same query return
           different documents.
         </p>
 
-        <div role="group" aria-label="Retrieval mode" className="mt-6 flex flex-wrap">
-          {MODES.map((entry) => (
-            <button
-              key={entry.id}
-              type="button"
-              aria-pressed={mode === entry.id}
-              onClick={() => setMode(entry.id)}
-              className={cn(
-                'd-tech h-10 border border-d-ink/40 px-3.5 text-[12px] uppercase tracking-[0.06em] transition-colors [&+&]:-ml-px',
-                mode === entry.id ? 'border-d-ink bg-d-ink text-d-film' : 'hover:text-d-signal',
-              )}
-            >
-              {entry.label}
-            </button>
-          ))}
+        {/* The mode switch: the control center's pills on one glass track.
+            Each carries its mode's colour, as the field and the list draw it.
+            Sized so the three fit one track from a 320px phone up, and in the
+            narrow left column at lg. */}
+        <div
+          role="group"
+          aria-label="Retrieval mode"
+          className="mt-6 flex w-full rounded-full border border-d-cyan/20 bg-d-film/60 p-1 shadow-[inset_0_1px_0_rgb(255_255_255/0.04)] sm:inline-flex sm:w-auto"
+        >
+          {MODES.map((entry) => {
+            const on = mode === entry.id;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => setMode(entry.id)}
+                className={cn(
+                  'd-tech inline-flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-1.5 text-[11px] uppercase tracking-[0.06em] transition-[color,background-color,border-color,box-shadow] duration-200 sm:flex-none sm:gap-2 sm:px-3.5 sm:tracking-[0.1em]',
+                  on
+                    ? 'border-d-cyan/70 bg-d-cyan/10 text-d-cyan shadow-[0_0_12px_-2px_rgb(var(--d-cyan)/0.55),inset_0_0_12px_rgb(var(--d-cyan)/0.12)]'
+                    : 'border-transparent text-d-ink-2 hover:text-d-ink',
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    'h-1.5 w-1.5 shrink-0 rounded-full bg-current shadow-[0_0_6px_currentColor] transition-opacity',
+                    TONES[entry.id].text,
+                    !on && 'opacity-50',
+                  )}
+                />
+                {entry.label}
+              </button>
+            );
+          })}
         </div>
-        <p className="mt-3 min-h-[3em] max-w-[48ch] text-[15px] leading-snug">{active.blurb}</p>
+        <p className="mt-4 flex min-h-[3em] max-w-[48ch] gap-3 text-[15px] leading-snug">
+          <span
+            aria-hidden
+            className={cn(
+              'mt-[0.45em] h-2 w-2 shrink-0 rounded-full bg-current shadow-[0_0_10px_currentColor]',
+              TONES[mode].text,
+            )}
+          />
+          {active.blurb}
+        </p>
 
-        <div className="mt-4 border-t border-d-ink/60">
-          <div className="flex items-baseline justify-between py-2">
-            <span className="d-label">Top {TOP_K} matches</span>
+        {/* The matches as a readout panel. Each row's rule doubles as a meter
+            of its score, lit in the mode's colour. */}
+        <div className="d-panel mt-5 px-4 pb-2 pt-3 sm:px-5">
+          <div className="flex items-baseline justify-between pb-2">
+            <span className="d-label !text-d-cyan">Top {TOP_K} matches</span>
             <span className="d-label">Score</span>
           </div>
           <ol>
             {result.hits.map((hit, rank) => (
               <li
                 key={hit.index}
-                className="d-tech grid grid-cols-[1.5rem_5.5rem_1fr_auto] items-baseline gap-2 border-t border-d-ink/15 py-1.5 text-[12.5px]"
+                className="d-tech relative grid grid-cols-[1.5rem_5rem_1fr_auto] items-center gap-2 border-t border-d-cyan/10 py-2 text-[12.5px]"
               >
-                <span className="text-d-signal">{rank + 1}</span>
+                <span
+                  aria-hidden
+                  className={cn('absolute -top-px left-0 h-px bg-current shadow-[0_0_6px_currentColor]', TONES[mode].text)}
+                  style={{ width: `${Math.min(1, Math.max(0, hit.score)) * 100}%` }}
+                />
+                <span
+                  className={cn(
+                    'grid h-5 w-5 place-items-center rounded-full border border-current text-[10.5px] leading-none',
+                    TONES[mode].text,
+                  )}
+                >
+                  {rank + 1}
+                </span>
                 <span>{docId(hit.index)}</span>
                 <span className="truncate text-d-ink-2">{CLUSTERS[corpus.cluster[hit.index]].name}</span>
                 <span className="tabular-nums">{hit.score.toFixed(3)}</span>
@@ -365,6 +517,14 @@ export function RetrievalField({ reduced }: { reduced: boolean }) {
       </div>
 
       <div className="min-w-0 lg:col-span-7">
+        <div aria-hidden className="mb-3 flex items-baseline justify-between gap-4">
+          <span className="d-label !text-d-cyan">Query space</span>
+          <span className="d-label">
+            {DOCS} docs · {CLUSTERS.length} topics
+          </span>
+        </div>
+        {/* The field: a dark screen inside the control center's corner
+            brackets, its floor grid fading toward the edge. */}
         <div
           ref={wrapRef}
           tabIndex={0}
@@ -376,14 +536,23 @@ export function RetrievalField({ reduced }: { reduced: boolean }) {
           }}
           onPointerDown={place}
           onKeyDown={onKeyDown}
-          className="d-ticks d-grid-paper relative aspect-[16/11] w-full cursor-crosshair touch-manipulation border border-d-ink/20 bg-d-film"
+          className="d-ticks relative aspect-[16/11] w-full cursor-crosshair touch-manipulation rounded-[18px] border border-d-cyan/20 bg-d-film shadow-[inset_0_0_80px_rgb(var(--d-cyan)/0.05),0_40px_80px_-48px_rgb(0_0_0/0.85)] transition-colors hover:border-d-cyan/35 focus-visible:border-d-cyan/50"
         >
-          <canvas ref={canvasRef} aria-hidden className="absolute inset-0 h-full w-full" />
+          <div
+            aria-hidden
+            className="d-grid-paper pointer-events-none absolute inset-0 rounded-[inherit] [mask-image:radial-gradient(ellipse_at_50%_50%,#000_45%,transparent_100%)]"
+          />
+          <canvas ref={canvasRef} aria-hidden className="absolute inset-0 h-full w-full rounded-[inherit]" />
         </div>
-        <p id={helpId} className="d-label mt-3">
-          {reduced ? 'Click, tap or use the arrow keys' : 'Move the pointer, tap, or use the arrow keys'}
-          {' '}to place the query
-        </p>
+        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+          <p id={helpId} className="d-label">
+            {reduced ? 'Click, tap or use the arrow keys' : 'Move the pointer, tap, or use the arrow keys'}
+            {' '}to place the query
+          </p>
+          <span aria-hidden className="d-label tabular-nums">
+            X {query.x.toFixed(2)} · Y {query.y.toFixed(2)}
+          </span>
+        </div>
       </div>
     </section>
   );

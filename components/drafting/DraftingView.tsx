@@ -65,7 +65,6 @@ export function DraftingView({
           hasExperience={portfolio.experiences.length > 0}
           hasSkills={portfolio.skillCategories.length > 0}
           hasCredentials={portfolio.certifications.length + portfolio.education.length > 0}
-          darkOver={controlCenterSrc ? 'control-center' : undefined}
         />
         <main id="drafting-main">
           {controlCenterSrc ? <ControlCenterHero src={controlCenterSrc} name={profile.name} /> : null}
