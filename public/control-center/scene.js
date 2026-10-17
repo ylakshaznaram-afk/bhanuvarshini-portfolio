@@ -87,15 +87,10 @@ try {
   document.body.classList.add('no-webgl');
   throw error;
 }
-// The canvas covers the large viewport, so a phone's address bar showing or
-// hiding never resizes it and the view does not jump as the page moves.
-const probe = document.createElement('div');
-probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100lvh;visibility:hidden;pointer-events:none';
-document.body.append(probe);
 const view = { w: 0, h: 0 };
 function measure() {
   view.w = innerWidth;
-  view.h = Math.max(innerHeight, probe.offsetHeight);
+  view.h = innerHeight;
 }
 measure();
 
@@ -849,9 +844,10 @@ function buildRag(g, spec) {
     all.push(p);
   }
   // Ranking every document again each frame is this module's main cost, so
-  // the lighter pipeline keeps every other one. All are still generated, so
-  // the random sequence, and the rest of the scene, stays the same.
-  const docs = LITE ? all.filter((_, i) => i % 2 === 0) : all;
+  // the lighter pipeline keeps half of each cluster (documents are dealt to
+  // the clusters in turn). All are still generated, so the random sequence,
+  // and the rest of the scene, stays the same.
+  const docs = LITE ? all.filter((_, i) => Math.floor(i / clusters.length) % 2 === 0) : all;
   const N = docs.length;
   const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
   docs.forEach((p, i) => pos.set([p.x, p.y, p.z], i * 3));
@@ -1468,10 +1464,11 @@ function update(t) {
   for (const fn of updaters) fn(t);
   // A plate is redrawn and uploaded only when it changes: the charts once
   // they have grown in, never again. The one that moves all the time does so
-  // 15 times a second in the lighter pipeline.
+  // on every other frame in the lighter pipeline, 15 times a second: the gap
+  // sits between one frame and two, so timing jitter cannot decide it.
   for (const d of dynamicPlates) {
     const p = d.progress(t);
-    if (d.live ? LITE && Math.abs(t - d.drawnAt) < 1 / 15 : p === d.drawn) continue;
+    if (d.live ? LITE && t - d.drawnAt < 0.05 : p === d.drawn) continue;
     d.drawn = p;
     d.drawnAt = t;
     const { ctx, tex, draw, w, h } = d.mesh.userData;
@@ -1594,6 +1591,9 @@ if (!RENDER) {
 
   // Time starts at T0 on the first frame, which then matches the still it replaces.
   let start = -1;
+  // The sway's own clock runs only while frames are drawn, so after the scene
+  // was scrolled away or the tab hidden it picks up where it stopped.
+  let swayT = 0;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // With reduced motion nothing moves on its own, so a frame is drawn only
   // when the view changes. Scrolled out of view, nothing is drawn at all.
@@ -1632,7 +1632,10 @@ if (!RENDER) {
     lastDrawn = now;
     // A long gap is a pause (scrolled away, another tab), not a slow frame.
     if (dt > 400) { pace = 0; paced = 0; return; }
-    pace = pace ? pace * 0.92 + dt * 0.08 : dt;
+    // Each sample is capped, so one hitch cannot tip the average: it takes
+    // several slow frames in a row.
+    const sample = Math.min(dt, budget * 2);
+    pace = pace ? pace * 0.92 + sample * 0.08 : sample;
     paced += 1;
     if (paced > 60 && pace > budget && steps.length) {
       renderer.setPixelRatio(steps.shift());
@@ -1642,17 +1645,27 @@ if (!RENDER) {
     }
   }
 
-  // If the GPU drops the context, the still comes back in place of the scene.
+  // If the GPU drops the context, the still comes back in place of the scene
+  // until the browser restores it. three re-uploads textures and buffers on
+  // its own; the environment map was drawn on the GPU, so it is drawn again.
   let lost = false;
   renderer.domElement.addEventListener('webglcontextlost', () => {
     lost = true;
+    lastDrawn = 0;
     document.body.classList.remove('ready');
+  });
+  renderer.domElement.addEventListener('webglcontextrestored', () => {
+    scene.environment = studioEnvironment();
+    lost = false;
+    dirty = true;
   });
   if ('IntersectionObserver' in window) {
     // Below 15% in view counts as scrolled away: the portfolio's own drawings
     // start at the same point, so the two never draw at once.
     new IntersectionObserver((entries) => {
       onscreen = entries.some((entry) => entry.intersectionRatio >= 0.15);
+      // The first frame back is then a pause to adapt(), not a slow frame.
+      if (!onscreen) lastDrawn = 0;
       dirty = true;
     }, { threshold: [0, 0.15, 0.5] }).observe(renderer.domElement);
   }
@@ -1687,7 +1700,8 @@ if (!RENDER) {
       camera.position.lerpVectors(fly.camFrom, fly.camTo, u);
       if (u >= 1) fly = null;
     }
-    sway(now, t - T0, dt);
+    if (!reduced) swayT += dt;
+    sway(now, swayT, dt);
     controls.update();
     update(t);
     composer.render();
