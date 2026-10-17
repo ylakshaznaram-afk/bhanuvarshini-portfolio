@@ -4,12 +4,11 @@ import { disableSmoothScroll, isPhone, scrollPastControlCenter, stubControlCente
 
 /**
  * The public portfolio's journeys: identity and actions, every link, the CV,
- * the contact form, the day/night prints, and each interactive drawing and
- * demo by pointer and by keyboard.
+ * the contact form, the one control-room print, and each interactive drawing
+ * and demo by pointer and by keyboard.
  */
 
-// Each test gets a fresh browser context, so every one starts from the
-// published day print with nothing stored.
+// Each test gets a fresh browser context, so nothing is stored between them.
 
 test.beforeEach(async ({ page }, testInfo) => {
   if (!/control center/.test(testInfo.title)) await stubControlCenterScene(page);
@@ -187,15 +186,16 @@ test('each certification links to its verification page', async ({ page }) => {
   await expect(page.locator('#credentials')).toContainText('Neural Networks and Deep Learning');
 });
 
-test('the night print is remembered across visits', async ({ page }, testInfo) => {
+test('the whole portfolio is the control room, with no second print', async ({ page }) => {
   await page.goto('/');
-  if (isPhone(testInfo.project.name)) await page.getByRole('button', { name: 'Open menu' }).click();
-  await page.getByRole('button', { name: 'Night' }).first().click();
-  await expect(page.locator('.drafting')).toHaveClass(/cyanotype/);
-
-  await page.reload();
-  await expect(page.locator('.drafting')).toHaveClass(/cyanotype/);
-  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#0f2a4a');
+  // One dark print from the 3D screen down: no day/night switch, and the
+  // browser bar takes the control room's colour.
+  await expect(page.locator('.drafting')).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Night' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Day' })).toHaveCount(0);
+  await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#040810');
+  const ground = await page.locator('.drafting').evaluate((node) => getComputedStyle(node).backgroundColor);
+  expect(ground).toBe('rgb(4, 8, 16)');
 });
 
 test('choosing a layer in the hero opens its sheet', async ({ page }) => {

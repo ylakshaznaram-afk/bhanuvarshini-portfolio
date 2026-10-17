@@ -116,8 +116,14 @@ scroll, each part numbered and tied to a line in a legend:
 - **Credentials** and **Contact** - verification links, education, the same
   contact form and endpoint as before, email with a copy button, a `tel:` link.
 
-Day and night print as a whiteprint and a cyanotype; the visitor's choice is
-remembered as before.
+The whole layout is printed in the control center's look, so the 3D first
+screen and the sheets below read as one control room: light lines and
+hologram cyan on a near-black ground, amber for the part under discussion,
+glass panels with cyan edges and HUD corner brackets, mono pill buttons. The
+drawings render the same way, in cyan line on tinted glass. There is one
+print, so the layout has no day/night switch (the classic layout keeps its
+own). Tokens, contrast figures and the shared pieces (`.d-panel`, `.d-kicker`,
+`.d-rule`, `.d-glow`, `.d-ticks`) are in `app/drafting.css`.
 
 **Where the words and figures come from.**
 
@@ -196,8 +202,7 @@ through the vector space in module 02.
 
 Her portfolio opens on it: the first screen of the page is the scene, framed
 full screen with *View the work*, *Download CV*, *Contact* and *Full screen*
-on it, and the sheets follow below. The header switches to the night print
-over it. Framed, the wheel and vertical swipes scroll the page (a drag or a
+on it, and the sheets follow below in the same look. Framed, the wheel and vertical swipes scroll the page (a drag or a
 sideways swipe orbits), the scene starts once the page around it has painted,
 and it stops drawing once scrolled out of view. `/control-center` is the same
 scene on its own, full screen. The frame passes her name, current role,
@@ -304,10 +309,10 @@ npm run test:e2e   # end-to-end tests (run `npm run build` first)
 
 `tests/e2e/` covers the exploded portfolio at phone and desktop sizes with
 Playwright: every section link, the CV download, the contact form, credential
-links, the day/night prints, each drawing and demo by pointer, touch and
-keyboard, reduced motion, WebGL use (one context, no draws at rest), the
-admin layout switch, and CMS edits reaching the page. `a11y.spec.ts` runs
-axe-core's WCAG 2.2 A/AA rules in both prints.
+links, the single print, the 3D first screen, each drawing and demo by
+pointer, touch and keyboard, reduced motion, WebGL use (one context, no draws
+at rest), the admin layout switch, and CMS edits reaching the page.
+`a11y.spec.ts` runs axe-core's WCAG 2.2 A/AA rules.
 
 The tests start their own server on port 3210 with a throwaway store in
 `.data-e2e/`, wiped on every run. They submit the contact form and change

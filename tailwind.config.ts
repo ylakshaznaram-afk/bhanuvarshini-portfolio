@@ -56,6 +56,7 @@ const config: Config = {
           ink: 'rgb(var(--d-ink) / <alpha-value>)',
           'ink-2': 'rgb(var(--d-ink-2) / <alpha-value>)',
           signal: 'rgb(var(--d-signal) / <alpha-value>)',
+          cyan: 'rgb(var(--d-cyan) / <alpha-value>)',
         },
         neural: {
           cyan: '#22d3ee',

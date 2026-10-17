@@ -4,7 +4,6 @@ import * as React from 'react';
 import dynamic from 'next/dynamic';
 
 import { usePrefersReducedMotion } from '@/components/three/pointer';
-import { usePortfolioTheme } from '@/components/portfolio/theme';
 import type { Print } from './palette';
 
 /**
@@ -99,7 +98,6 @@ export function DrawingRuntime({
    */
   after?: string;
 }) {
-  const theme = usePortfolioTheme();
   const reduced = usePrefersReducedMotion();
   const [mount, setMount] = React.useState<{ dpr: number } | null>(null);
   const [live, setLive] = React.useState(false);
@@ -163,11 +161,11 @@ export function DrawingRuntime({
   const value = React.useMemo<RuntimeState>(
     () => ({
       live,
-      print: theme === 'nebula' ? 'cyanotype' : 'whiteprint',
+      print: 'hologram',
       reduced,
       techFamily,
     }),
-    [live, reduced, techFamily, theme],
+    [live, reduced, techFamily],
   );
 
   const handleReady = React.useCallback(() => setLive(true), []);
