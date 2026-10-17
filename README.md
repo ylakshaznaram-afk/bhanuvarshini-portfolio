@@ -217,12 +217,22 @@ location and CV link in its URL, so they follow the record.
   scene only for that client's own record.
 - The three headline figures are her CV's; the motion inside the modules
   illustrates each kind of system and is labelled as such on the page.
+- On phones and tablets it runs a lighter pipeline: glass that reflects
+  without refracting, half the RAG documents, a steady 30 frames a second,
+  and a lower resolution if the device still can't keep up. Framed, a vertical
+  swipe never tilts the camera. On a portrait screen the view drifts slowly
+  from side to side when left alone, so the modules at the edges come into
+  sight, and its still (`poster-portrait.jpg`) is framed for that screen.
 - Without WebGL it shows a still of the scene, with a line saying why; with
   data saver on or 2 GB of memory or less, the framed version keeps the
-  still. With reduced motion it draws only when the view changes.
+  still, and if the GPU drops the context the still comes back. With reduced
+  motion it draws only when the view changes.
 - `?render` makes time stop for repeatable stills and video frames
   (`window.renderFrame(t)`), and `?tile=x,y,w,h,fullW,fullH` renders one
   window of a larger frame, for stills beyond the software rasteriser's size.
+  `?fit` frames a still as the live view frames that screen, and
+  `?quality=lite` draws it with the phone pipeline. The stills are drawn at
+  t = 4 s, where the live view starts.
 
 ## Tech stack
 

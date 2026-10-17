@@ -29,9 +29,18 @@ const RENDER = params.has('render');
 // Framed as the portfolio's first screen: the page must still scroll past it.
 const EMBED = params.has('embed');
 const LOOP = 8; // seconds; every periodic motion completes a whole number of cycles in it
+// The posters are drawn at this moment, and the live view starts from it: the
+// charts have grown in and the camera's sway passes the centre, so the still
+// and the first live frame are the same picture.
+const T0 = LOOP / 2;
 // ?tile=x,y,w,h,fullW,fullH renders one window of a larger frame, for stills
 // bigger than the software rasteriser can draw in one pass.
 const TILE = params.get('tile')?.split(',').map(Number) ?? null;
+const COARSE = matchMedia('(pointer: coarse)').matches;
+// Phones and tablets get a lighter pipeline: glass that reflects without
+// refracting, half the RAG documents, a steady 30 frames a second. ?quality=lite
+// asks for it anywhere, so stills of the phone view can be rendered.
+const LITE = params.get('quality') === 'lite' || (COARSE && !RENDER);
 
 const TAU = Math.PI * 2;
 const C = {
@@ -78,15 +87,27 @@ try {
   document.body.classList.add('no-webgl');
   throw error;
 }
-const COARSE = matchMedia('(pointer: coarse)').matches;
+// The canvas covers the large viewport, so a phone's address bar showing or
+// hiding never resizes it and the view does not jump as the page moves.
+const probe = document.createElement('div');
+probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100lvh;visibility:hidden;pointer-events:none';
+document.body.append(probe);
+const view = { w: 0, h: 0 };
+function measure() {
+  view.w = innerWidth;
+  view.h = Math.max(innerHeight, probe.offsetHeight);
+}
+measure();
+
 // Phones, tablets and the framed first screen draw at most 1.5 device pixels
 // per CSS pixel: the glass and bloom passes are fill-rate bound, and the
 // difference is hard to see.
-const DPR = Math.min(window.devicePixelRatio, RENDER ? 4 : COARSE || EMBED ? 1.5 : 2);
+const DPR = Math.min(window.devicePixelRatio, RENDER ? 4 : LITE || EMBED ? 1.5 : 2);
 renderer.setPixelRatio(DPR);
-renderer.setSize(innerWidth, innerHeight);
+renderer.setSize(view.w, view.h);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.02;
+// Kept low: the scene is a dim studio lit by its screens.
+renderer.toneMappingExposure = 0.8;
 document.body.prepend(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -114,7 +135,7 @@ function studioEnvironment() {
 scene.environment = studioEnvironment();
 scene.environmentIntensity = 1.0;
 
-const camera = new THREE.PerspectiveCamera(34, innerWidth / innerHeight, 0.1, 400);
+const camera = new THREE.PerspectiveCamera(34, view.w / view.h, 0.1, 400);
 const TARGET = new THREE.Vector3(0, 7.9, 0);
 const ORBIT = { radius: 34.5, elevation: 0.19 };
 
@@ -122,14 +143,15 @@ const ORBIT = { radius: 34.5, elevation: 0.19 };
 // back, so the foundation and the nearer modules stay in view; orbiting
 // reaches the rest.
 function fitView() {
-  const aspect = innerWidth / innerHeight;
+  const aspect = view.w / view.h;
   const narrow = Math.max(1, 16 / 9 / aspect);
   camera.fov = 34 + Math.min(12, (narrow - 1) * 8);
   camera.aspect = aspect;
   camera.updateProjectionMatrix();
   ORBIT.radius = 34.5 * Math.min(1.75, Math.pow(narrow, 0.5));
 }
-if (!RENDER) fitView();
+// ?fit frames a still the way the live view frames the same screen.
+if (!RENDER || params.has('fit')) fitView();
 // Framed under the portfolio's header, the scene sits a little lower and
 // further off, leaving room for the bar and the buttons.
 if (EMBED) {
@@ -138,7 +160,9 @@ if (EMBED) {
 }
 
 const size = renderer.getDrawingBufferSize(new THREE.Vector2());
-const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: DPR >= 2 || COARSE ? 2 : 4 });
+// Four samples wherever pixels are large: at a phone's lower pixel ratio, thin
+// lines and edges shimmer as they move without them.
+const target = new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples: DPR >= 2 ? 2 : 4 });
 const composer = new EffectComposer(renderer, target);
 composer.addPass(new RenderPass(scene, camera));
 // A mirror-sharp highlight on moving glass can exceed half-float range; the
@@ -155,13 +179,15 @@ const sanitize = new ShaderPass({
     }`,
 });
 composer.addPass(sanitize);
-const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.78, 0.6, 1.08);
-// Bloom works on its own buffers at the 1080p size whatever the output size: at
-// 4K the software rasteriser drops part of the frame, and the glow is soft
-// enough that upscaling it costs nothing.
-const bloomScale = 1 / Math.max(1, TILE ? TILE[5] / 1080 : DPR);
+const bloom = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.5, 0.5, 1.18);
+// Bloom works on its own buffers at one pixel per CSS pixel (the 1080p size for
+// stills) whatever the output size: at 4K the software rasteriser drops part
+// of the frame, and the glow is soft enough that upscaling it costs nothing.
 const setBloomSize = bloom.setSize.bind(bloom);
-bloom.setSize = (w, h) => setBloomSize(Math.round(w * bloomScale), Math.round(h * bloomScale));
+bloom.setSize = (w, h) => {
+  const s = 1 / Math.max(1, TILE ? TILE[5] / 1080 : renderer.getPixelRatio());
+  setBloomSize(Math.round(w * s), Math.round(h * s));
+};
 // Tiles add bloom computed once from the whole frame (see renderFrame), so
 // every tile carries the same glow and the seams between them disappear.
 const tileBloom = TILE ? new ShaderPass({
@@ -175,7 +201,7 @@ const tileBloom = TILE ? new ShaderPass({
 }) : null;
 composer.addPass(tileBloom ?? bloom);
 composer.addPass(new OutputPass());
-composer.setSize(innerWidth, innerHeight);
+composer.setSize(view.w, view.h);
 
 /* --------------------------------------------------------------- materials */
 
@@ -204,11 +230,19 @@ const BRUSHED = brushedTexture();
 const metal = (color = 0xa4adb8, roughness = 0.62) => new THREE.MeshPhysicalMaterial({
   color, metalness: 1, roughness, roughnessMap: BRUSHED, clearcoat: 0.35, clearcoatRoughness: 0.18, envMapIntensity: 1.3,
 });
-const glass = (o = {}) => new THREE.MeshPhysicalMaterial({
+// The lighter pipeline's glass reflects but does not refract: refraction draws
+// the scene a second time every frame, which a phone cannot spare. Its body is
+// dark, so the lights inside the assembly do not turn it milky.
+const glassLite = ({ roughness = 0.06, attenuationColor = new THREE.Color(0xb9d6ff) }) => new THREE.MeshPhysicalMaterial({
+  color: attenuationColor.clone().multiplyScalar(0.22), emissive: attenuationColor.clone().multiplyScalar(0.05),
+  metalness: 0, roughness, transparent: true, opacity: 0.42, depthWrite: false,
+  clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1, envMapIntensity: 1.5,
+});
+const glass = (o = {}) => (LITE ? glassLite(o) : new THREE.MeshPhysicalMaterial({
   color: 0xffffff, metalness: 0, roughness: 0.06, transmission: 1, thickness: 0.45, ior: 1.46,
   clearcoat: 1, clearcoatRoughness: 0.03, specularIntensity: 1, envMapIntensity: 1.7,
   attenuationColor: new THREE.Color(0xb9d6ff), attenuationDistance: 2.4, ...o,
-});
+}));
 const frost = (o = {}) => glass({ roughness: 0.34, thickness: 0.18, ...o });
 const glow = (hex, k = 2.4, o = {}) => new THREE.MeshBasicMaterial({ color: new THREE.Color(hex).multiplyScalar(k), toneMapped: false, ...o });
 
@@ -218,7 +252,7 @@ function lineMat(hex, width = 1.4, opacity = 1, k = 1.6) {
     color: new THREE.Color(hex).multiplyScalar(k), linewidth: width, worldUnits: false,
     transparent: true, opacity, depthWrite: false,
   });
-  m.resolution.set(innerWidth, innerHeight);
+  m.resolution.set(view.w, view.h);
   lineMats.push(m);
   return m;
 }
@@ -438,13 +472,13 @@ function buildStudio() {
 
   // Ceiling light strips.
   for (const x of [-26, -9, 9, 26]) {
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 80), glow(C.ice, 1.25, { fog: true }));
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 80), glow(C.ice, 0.5, { fog: true }));
     strip.position.set(x, 34, -32);
     scene.add(strip);
   }
 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), new THREE.MeshPhysicalMaterial({
-    color: 0x04070d, metalness: 0.35, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.16, envMapIntensity: 0.32,
+    color: 0x04070d, metalness: 0.35, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.34, envMapIntensity: 0.32,
   }));
   floor.rotation.x = -Math.PI / 2;
   scene.add(floor);
@@ -464,15 +498,15 @@ function buildStudio() {
     m.position.set(x, 0.02, z);
     scene.add(m);
   };
-  pool(0, 0, 9, C.cyan, 0.22);
-  pool(0, 0, 4.5, C.cyan, 0.3);
+  pool(0, 0, 9, C.cyan, 0.16);
+  pool(0, 0, 4.5, C.cyan, 0.2);
 
   // Out-of-focus studio lights.
   for (let i = 0; i < 30; i += 1) {
     const hex = [C.amber, C.ice, C.cyan, 0xffd2a0][i % 4];
     const s = new THREE.Sprite(new THREE.SpriteMaterial({
       map: BOKEH, color: new THREE.Color(hex).multiplyScalar(0.55 + rand() * 0.6), transparent: true,
-      opacity: 0.03 + rand() * 0.09, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false,
+      opacity: (0.03 + rand() * 0.09) * 0.6, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, toneMapped: false,
     }));
     const r = 1.4 + rand() * 3.2;
     s.scale.set(r, r, 1);
@@ -484,7 +518,8 @@ function buildStudio() {
   const key = new THREE.DirectionalLight(0xe4ecff, 1.1);
   key.position.set(-12, 30, 22);
   scene.add(key);
-  const core = new THREE.PointLight(C.cyan, 70, 30, 2);
+  // Kept soft: brighter, it burns a hot spot into the glossy floor in front.
+  const core = new THREE.PointLight(C.cyan, 30, 30, 2);
   core.position.set(0, 4.5, 2);
   scene.add(core);
   const warm = new THREE.PointLight(C.amber, 70, 60, 2);
@@ -804,17 +839,22 @@ function buildRag(g, spec) {
   const B = { x: 2.05, y: 1.45, z: 1.35 };
   const centre = v3(0, 0.15, 0);
   g.add(placed(boxEdges(B.x * 2, B.y * 2, B.z * 2, lineMat(C.ice, 1, 0.28)), centre.clone()));
-  const N = 2600;
   const clusters = Array.from({ length: 8 }, () => v3((rand() * 2 - 1) * 1.45, (rand() * 2 - 1) * 0.95, (rand() * 2 - 1) * 0.9));
-  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3), docs = [];
-  for (let i = 0; i < N; i += 1) {
+  const all = [];
+  for (let i = 0; i < 2600; i += 1) {
     const c = clusters[i % clusters.length];
     const p = v3(c.x + gauss() * 0.36, c.y + gauss() * 0.26, c.z + gauss() * 0.3);
     p.x = THREE.MathUtils.clamp(p.x, -B.x, B.x); p.y = THREE.MathUtils.clamp(p.y, -B.y, B.y); p.z = THREE.MathUtils.clamp(p.z, -B.z, B.z);
     p.add(centre);
-    docs.push(p);
-    pos.set([p.x, p.y, p.z], i * 3);
+    all.push(p);
   }
+  // Ranking every document again each frame is this module's main cost, so
+  // the lighter pipeline keeps every other one. All are still generated, so
+  // the random sequence, and the rest of the scene, stays the same.
+  const docs = LITE ? all.filter((_, i) => i % 2 === 0) : all;
+  const N = docs.length;
+  const pos = new Float32Array(N * 3), col = new Float32Array(N * 3);
+  docs.forEach((p, i) => pos.set([p.x, p.y, p.z], i * 3));
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -1304,7 +1344,7 @@ function buildCards() {
     const face = plate(1040, 720, drawCard(card), W, { billboard: false, k: 1.15 });
     face.position.z = 0.05;
     g.add(face);
-    dynamicPlates.push({ mesh: face, progress: (t) => smooth(0.3, 2.6, t) });
+    dynamicPlates.push({ mesh: face, progress: (t) => smooth(0.3, 2.6, t), live: card.chart === 'touch' });
     const stand = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, card.pos.y - H / 2, 12), metal());
     stand.position.y = -(card.pos.y - H / 2) / 2 - H / 2;
     g.add(stand);
@@ -1343,7 +1383,7 @@ function buildOrbitCue() {
   const R = 9.6;
   const pts = Array.from({ length: 241 }, (_, i) => { const a = (i / 240) * TAU; return v3(Math.cos(a) * R, 0.03, Math.sin(a) * R); });
   const mat = new LineMaterial({ color: new THREE.Color(C.ice).multiplyScalar(1.3), linewidth: 1.4, worldUnits: false, dashed: true, dashSize: 0.5, gapSize: 0.35, transparent: true, opacity: 0.55, depthWrite: false });
-  mat.resolution.set(innerWidth, innerHeight);
+  mat.resolution.set(view.w, view.h);
   lineMats.push(mat);
   const ring = polyline(pts, mat);
   ring.computeLineDistances();
@@ -1397,14 +1437,27 @@ if (controls) {
   controls.dampingFactor = 0.06;
   controls.minDistance = 12;
   controls.maxDistance = Math.max(48, ORBIT.radius * 1.25);
+  controls.minPolarAngle = 0.9;
+  controls.maxPolarAngle = 1.62;
+  if (COARSE) {
+    // One finger turns the view, more gently than a mouse; nothing slides
+    // the assembly off-centre.
+    controls.enablePan = false;
+    controls.rotateSpeed = 0.6;
+    controls.dampingFactor = 0.08;
+  }
   if (EMBED) {
     // The wheel scrolls the page, and on touch a vertical swipe does too;
     // a sideways swipe or a drag still orbits.
     controls.enableZoom = false;
     renderer.domElement.style.touchAction = 'pan-y';
+    // A swipe that scrolls the page starts as a drag on the scene; with the
+    // tilt fixed, scrolling past no longer nudges the camera up and down.
+    if (COARSE) {
+      const { phi } = new THREE.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+      controls.minPolarAngle = controls.maxPolarAngle = phi;
+    }
   }
-  controls.minPolarAngle = 0.9;
-  controls.maxPolarAngle = 1.62;
   controls.update();
 }
 
@@ -1413,9 +1466,16 @@ if (controls) {
 const tmpQ = new THREE.Quaternion();
 function update(t) {
   for (const fn of updaters) fn(t);
+  // A plate is redrawn and uploaded only when it changes: the charts once
+  // they have grown in, never again. The one that moves all the time does so
+  // 15 times a second in the lighter pipeline.
   for (const d of dynamicPlates) {
+    const p = d.progress(t);
+    if (d.live ? LITE && Math.abs(t - d.drawnAt) < 1 / 15 : p === d.drawn) continue;
+    d.drawn = p;
+    d.drawnAt = t;
     const { ctx, tex, draw, w, h } = d.mesh.userData;
-    draw(ctx, w, h, d.progress(t), t);
+    draw(ctx, w, h, p, t);
     tex.needsUpdate = true;
   }
   for (const b of billboards) {
@@ -1470,15 +1530,14 @@ if (!RENDER) {
   const ndc = new THREE.Vector2();
   const rag = MODULES.find((m) => m.n === 2);
   let focus = null, dragging = false;
+  const pointer = (e) => ndc.set((e.clientX / view.w) * 2 - 1, -(e.clientY / view.h) * 2 + 1);
   const pick = (e) => {
-    ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-    raycaster.setFromCamera(ndc, camera);
+    raycaster.setFromCamera(pointer(e), camera);
     return raycaster.intersectObjects(moduleHits, false)[0]?.object.userData.spec ?? null;
   };
   renderer.domElement.addEventListener('pointermove', (e) => {
     if (dragging) {
-      ndc.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
-      raycaster.setFromCamera(ndc, camera);
+      raycaster.setFromCamera(pointer(e), camera);
       const g = rag.group;
       const centre = g.localToWorld(rag.ragBounds.centre.clone());
       const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()), centre);
@@ -1519,21 +1578,76 @@ if (!RENDER) {
     fly = { from: controls.target.clone(), to, camFrom: camera.position.clone(), camTo: to.clone().add(dir.multiplyScalar(distance)), t0: performance.now() };
   }
 
+  const resize = () => {
+    renderer.setSize(view.w, view.h);
+    composer.setSize(view.w, view.h);
+    lineMats.forEach((m) => m.resolution.set(view.w, view.h));
+  };
   addEventListener('resize', () => {
+    const { w, h } = view;
+    measure();
+    if (view.w === w && view.h === h) return;
     fitView();
-    renderer.setSize(innerWidth, innerHeight);
-    composer.setSize(innerWidth, innerHeight);
-    lineMats.forEach((m) => m.resolution.set(innerWidth, innerHeight));
+    resize();
+    dirty = true;
   });
 
-  const start = performance.now();
+  // Time starts at T0 on the first frame, which then matches the still it replaces.
+  let start = -1;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // With reduced motion nothing moves on its own, so a frame is drawn only
   // when the view changes. Scrolled out of view, nothing is drawn at all.
   let dirty = true;
   let onscreen = true;
   controls.addEventListener('change', () => { dirty = true; });
-  addEventListener('resize', () => { dirty = true; });
+
+  // A portrait screen cannot hold the whole assembly. Left alone, the view
+  // drifts slowly from side to side, so the modules at the edges come into
+  // sight; a touch hands the camera over, and the drift eases back in a few
+  // seconds after it.
+  const SWAY = 0.36, SWAY_PERIOD = 28;
+  let touching = false;
+  let idleSince = -Infinity;
+  controls.addEventListener('start', () => { touching = true; });
+  controls.addEventListener('end', () => { touching = false; idleSince = performance.now(); });
+  const offset = new THREE.Vector3();
+  const spherical = new THREE.Spherical();
+  function sway(now, t, dt) {
+    if (reduced || touching || focus || fly || view.w / view.h >= 0.9) return;
+    const weight = smooth(4000, 9000, now - idleSince);
+    if (!weight) return;
+    offset.copy(camera.position).sub(controls.target);
+    spherical.setFromVector3(offset);
+    const gap = SWAY * Math.sin(TAU * (t / SWAY_PERIOD)) - spherical.theta;
+    spherical.theta += Math.atan2(Math.sin(gap), Math.cos(gap)) * weight * (1 - Math.exp(-dt / 0.6));
+    camera.position.copy(controls.target).add(offset.setFromSpherical(spherical));
+  }
+
+  // A device that cannot hold the frame rate draws fewer pixels, a step at a
+  // time, rather than stutter: steady motion matters more than sharpness.
+  const steps = [1.25, 1].filter((p) => p < DPR);
+  let pace = 0, paced = 0, lastDrawn = 0;
+  function adapt(now, budget) {
+    const dt = now - lastDrawn;
+    lastDrawn = now;
+    // A long gap is a pause (scrolled away, another tab), not a slow frame.
+    if (dt > 400) { pace = 0; paced = 0; return; }
+    pace = pace ? pace * 0.92 + dt * 0.08 : dt;
+    paced += 1;
+    if (paced > 60 && pace > budget && steps.length) {
+      renderer.setPixelRatio(steps.shift());
+      composer.setPixelRatio(renderer.getPixelRatio());
+      resize();
+      pace = 0; paced = 0;
+    }
+  }
+
+  // If the GPU drops the context, the still comes back in place of the scene.
+  let lost = false;
+  renderer.domElement.addEventListener('webglcontextlost', () => {
+    lost = true;
+    document.body.classList.remove('ready');
+  });
   if ('IntersectionObserver' in window) {
     // Below 15% in view counts as scrolled away: the portfolio's own drawings
     // start at the same point, so the two never draw at once.
@@ -1542,9 +1656,12 @@ if (!RENDER) {
       dirty = true;
     }, { threshold: [0, 0.15, 0.5] }).observe(renderer.domElement);
   }
-  // Framed as the first screen it draws at most 30 frames a second: the
-  // motion is slow, and the page around it keeps its share of the device.
-  const minFrameMs = EMBED ? 1000 / 30 - 2 : 0;
+  // Framed as the first screen, or on a phone, it draws at most 30 frames a
+  // second: the motion is slow, an even 30 looks steadier than a rate that
+  // wavers below 60, and the page around it keeps its share of the device.
+  const minFrameMs = EMBED || LITE ? 1000 / 30 - 2 : 0;
+  // Below about 21 frames a second, adapt() steps the resolution down.
+  const budget = (1000 / 30) * 1.4;
   let lastFrame = 0;
   // Compile every material before the first frame. Where the browser can
   // compile in parallel this happens off the main thread, so the page around
@@ -1553,18 +1670,24 @@ if (!RENDER) {
   await renderer.compileAsync(scene, camera);
 
   renderer.setAnimationLoop((now) => {
-    if (!onscreen) return;
+    if (!onscreen || lost) return;
     if (reduced && !dirty && !fly) return;
     if (now - lastFrame < minFrameMs) return;
+    const dt = Math.min(0.1, (now - lastFrame) / 1000);
     lastFrame = now;
     dirty = false;
-    const t = reduced ? 3 : (performance.now() - start) / 1000;
+    if (!reduced) adapt(now, budget);
+    // The frame's own timestamp, not the moment this code runs: frames then
+    // advance in even steps, and the motion does not judder.
+    if (start < 0) start = now;
+    const t = T0 + (reduced ? 0 : (now - start) / 1000);
     if (fly) {
       const u = ease((performance.now() - fly.t0) / 1100);
       controls.target.lerpVectors(fly.from, fly.to, u);
       camera.position.lerpVectors(fly.camFrom, fly.camTo, u);
       if (u >= 1) fly = null;
     }
+    sway(now, t - T0, dt);
     controls.update();
     update(t);
     composer.render();
